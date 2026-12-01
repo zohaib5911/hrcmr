@@ -27,6 +27,10 @@ class AccessUser(BaseModel):
     last_login_at: datetime | None
     invite_expires_at: datetime | None = Field(description="While invited: when the link ends.")
     is_you: bool
+    invite_link: str | None = Field(
+        default=None,
+        description="Only right after inviting while no e-mail service is set up: pass it on.",
+    )
 
 
 class AccessList(BaseModel):

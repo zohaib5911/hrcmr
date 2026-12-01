@@ -119,6 +119,20 @@ async def request_export(request: Request, access: Exporter) -> ExportOut:
     return _out(row, datetime.now(UTC))
 
 
+@router.get("/export", response_model=ExportOut | None)
+async def latest_export(access: Exporter) -> ExportOut | None:
+    """The caller's newest export, so the page can show its progress and the download."""
+    row = (
+        await access.db.execute(
+            select(DataExport)
+            .where(DataExport.requested_by == access.caller.user_id)
+            .order_by(DataExport.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return None if row is None else _out(row, datetime.now(UTC))
+
+
 @router.get("/exports/{export_id}", response_model=ExportOut)
 async def export_status(export_id: uuid.UUID, access: Exporter) -> ExportOut:
     row = await _mine(access, export_id)

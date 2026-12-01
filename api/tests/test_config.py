@@ -292,3 +292,27 @@ def test_settings_are_immutable() -> None:
     settings = build_settings()
     with pytest.raises(ValidationError):
         settings.domain = "other"  # type: ignore[misc]  # frozen on purpose
+
+
+@pytest.mark.parametrize(
+    ("env", "domain", "expected"),
+    [
+        ("local", "192-168-1-29.sslip.io", ".192-168-1-29.sslip.io"),
+        ("local", "localhost", None),
+        ("local", "app.localhost", None),
+        ("local", "127.0.0.1", None),
+        ("test", "example.com", None),
+    ],
+)
+def test_local_cookies_are_shared_with_the_admin_host_only_on_a_real_domain(
+    env: str, domain: str, expected: str | None
+) -> None:
+    assert build_settings(app_env=env, domain=domain).cookie_domain == expected
+
+
+def test_email_delivery_is_on_only_with_a_mail_service_or_in_the_test_suite() -> None:
+    assert build_settings(app_env="local").email_delivery_enabled is False
+    assert build_settings(app_env="local", smtp_host="localhost").email_delivery_enabled is True
+    assert build_settings(app_env="local", resend_api_key="re_x").email_delivery_enabled is True
+    assert build_settings().email_delivery_enabled is True  # the suite records mail
+    assert build_settings(email_delivery=False).email_delivery_enabled is False

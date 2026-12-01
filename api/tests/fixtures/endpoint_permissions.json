@@ -70,6 +70,7 @@
   "GET /api/v1/candidates/{candidate_id}/rtw-checks": ["recruitment.candidate.read"],
   "GET /api/v1/certificates/{certificate_id}.pdf": ["learning.certificate.read"],
   "GET /api/v1/companies/me/deletion-request": ["company.delete"],
+  "GET /api/v1/companies/me/export": ["company.export"],
   "GET /api/v1/companies/me/exports/{export_id}": ["company.export"],
   "GET /api/v1/companies/me/exports/{export_id}/download": ["company.export"],
   "GET /api/v1/company": ["company.overview.read"],
