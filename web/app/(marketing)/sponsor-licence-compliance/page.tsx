@@ -2,6 +2,9 @@ import { StructuredData } from "@/components/marketing/structured-data";
 import { pageMetadata } from "@/lib/seo";
 import {
   BellRing,
+  Briefcase,
+  Building2,
+  CalendarClock,
   BadgeCheck,
   ClipboardCheck,
   FileSearch,
@@ -21,6 +24,7 @@ import {
   Section,
   SectionHeading,
 } from "@/components/marketing/sections";
+import { PreviewList } from "@/components/marketing/preview-list";
 import { SIGN_UP } from "@/lib/marketing-nav";
 
 export const metadata: Metadata = pageMetadata(
@@ -85,6 +89,7 @@ export default function SponsorCompliancePage() {
       <Hero
         eyebrow="Sponsor licence compliance"
         title="Keep your licence in good order"
+        highlight="in good order"
         lead="A licence comes with duties. Know what they are, see what is due and keep the proof."
         actions={[{ label: SIGN_UP.label, href: SIGN_UP.href }]}
       />
@@ -101,6 +106,34 @@ export default function SponsorCompliancePage() {
           "Twenty working days for changes to your organisation.",
           "A record of when it was reported and under what reference.",
         ]}
+        media={
+          <PreviewList
+            caption="Reporting duties"
+            rows={[
+              {
+                icon: CalendarClock,
+                title: "New home address, Priya Nair",
+                detail: "Report by 14 Mar, 6 working days left",
+                badge: "Due soon",
+                tone: "warning",
+              },
+              {
+                icon: Briefcase,
+                title: "Change of job title, Tomasz Kowal",
+                detail: "Reported on 3 Mar, reference kept",
+                badge: "Reported",
+                tone: "success",
+              },
+              {
+                icon: Building2,
+                title: "New trading address",
+                detail: "Report by 28 Mar, 20 working days",
+                badge: "Open",
+                tone: "info",
+              },
+            ]}
+          />
+        }
         actions={[
           {
             label: "Read about reporting duties",
@@ -125,7 +158,7 @@ export default function SponsorCompliancePage() {
       </Section>
       <CtaBand
         title="Get ready before the next visit"
-        lead="Start on the free plan. No card needed."
+        lead="Sponsor tools are part of Premium. Create your account for free and look around first."
         actions={[{ label: SIGN_UP.label, href: SIGN_UP.href }]}
       />
     </>
