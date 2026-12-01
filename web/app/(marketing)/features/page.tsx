@@ -54,7 +54,7 @@ const MODULES: readonly Module[] = [
     lead: "One complete record for every person, from the offer letter to the last day.",
     points: [
       "Personal details, employment, pay and documents in one place.",
-      "Sensitive details encrypted with AES-256, and every change logged.",
+      "Personal details encrypted with AES-256, and every change logged.",
       "An organisation chart that follows the reporting lines.",
     ],
     preview: {
