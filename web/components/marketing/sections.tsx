@@ -62,6 +62,8 @@ export function Section({ tone = "raised", id, label, className, children }: Sec
 
 interface HeadingProps {
   title: string;
+  /** A word or phrase of the title drawn in the moving accent gradient. */
+  highlight?: string;
   lead?: string;
   eyebrow?: string;
   /** Use 1 only once per page, for the hero. */
@@ -74,6 +76,7 @@ interface HeadingProps {
 /** A centred title with an optional eyebrow above and a lead paragraph below, 720 px at most. */
 export function SectionHeading({
   title,
+  highlight,
   lead,
   eyebrow,
   level = 2,
@@ -82,7 +85,7 @@ export function SectionHeading({
 }: HeadingProps) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <div className={cn("mx-auto max-w-[45rem] text-center", className)}>
+    <div className={cn("mx-auto max-w-[45rem] text-center", level === 2 && "reveal", className)}>
       {eyebrow ? (
         <p className="text-headline text-accent-text mb-3 tracking-wide uppercase">{eyebrow}</p>
       ) : null}
@@ -92,7 +95,7 @@ export function SectionHeading({
           "text-label text-balance",
         )}
       >
-        {title}
+        <Highlighted title={title} highlight={highlight} />
       </Heading>
       {lead ? (
         <p
@@ -108,8 +111,22 @@ export function SectionHeading({
   );
 }
 
+/** The title, with `highlight` (if it appears in it) in the accent gradient. */
+function Highlighted({ title, highlight }: { title: string; highlight?: string | undefined }) {
+  const at = highlight ? title.indexOf(highlight) : -1;
+  if (!highlight || at < 0) return <>{title}</>;
+  return (
+    <>
+      {title.slice(0, at)}
+      <span className="text-gradient">{highlight}</span>
+      {title.slice(at + highlight.length)}
+    </>
+  );
+}
+
 interface HeroProps {
   title: string;
+  highlight?: string;
   lead: string;
   eyebrow?: string;
   actions?: readonly Action[];
@@ -118,11 +135,12 @@ interface HeroProps {
 }
 
 /** A huge headline, a short sub-head and one pair of buttons: the first thing on a page. */
-export function Hero({ title, lead, eyebrow, actions = [], children }: HeroProps) {
+export function Hero({ title, highlight, lead, eyebrow, actions = [], children }: HeroProps) {
   return (
     <Section tone="page" className="relative isolate overflow-hidden pt-16 pb-12 md:pt-28 md:pb-20">
       <AmbientBackdrop scope="section" />
-      <SectionHeading level={1} title={title} lead={lead} eyebrow={eyebrow} />
+      <div aria-hidden data-ambient-backdrop="section" className="aurora" />
+      <SectionHeading level={1} title={title} highlight={highlight} lead={lead} eyebrow={eyebrow} />
       <Actions actions={actions} className="mt-8 justify-center" />
       {children ? <div className="mt-12 md:mt-16">{children}</div> : null}
     </Section>
@@ -156,9 +174,9 @@ export function FeatureGrid({
       {features.map((feature) => (
         <li
           key={feature.title}
-          className="material-glass-thin rounded-card motion-small p-6 transition-transform hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="bg-elevated border-separator shadow-e1 rounded-card card-glow reveal border p-6"
         >
-          <span className="bg-accent-tint text-accent-text mb-4 inline-flex size-11 items-center justify-center rounded-full">
+          <span className="icon-chip mb-4 inline-flex size-12 items-center justify-center rounded-2xl">
             <Icon icon={feature.icon} size={24} />
           </span>
           <h3 className="text-title-3 text-label">{feature.title}</h3>
@@ -196,7 +214,7 @@ export function Band({
   return (
     <Section tone={tone}>
       <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
-        <div className={cn(mediaFirst && "md:order-2")}>
+        <div className={cn("reveal", mediaFirst && "md:order-2")}>
           {eyebrow ? (
             <p className="text-headline text-accent-text mb-3 tracking-wide uppercase">{eyebrow}</p>
           ) : null}
@@ -214,7 +232,11 @@ export function Band({
           ) : null}
           <Actions actions={actions} className="mt-8" />
         </div>
-        {media ? <div className={cn(mediaFirst && "md:order-1")}>{media}</div> : null}
+        {media ? (
+          <div className={cn("glow-under reveal isolate", mediaFirst && "md:order-1")}>
+            <div className="float-slow">{media}</div>
+          </div>
+        ) : null}
       </div>
     </Section>
   );
@@ -239,8 +261,13 @@ export function CtaBand({
         data-ambient-backdrop="section"
         className="from-accent to-accent-pressed absolute inset-0 -z-10 bg-linear-to-br"
       />
+      <div
+        aria-hidden
+        data-ambient-backdrop="section"
+        className="aurora opacity-80 mix-blend-screen"
+      />
       <div className="page-marketing">
-        <div className="material-glass-thick rounded-sheet mx-auto max-w-3xl px-6 py-10 md:px-12">
+        <div className="material-glass-thick rounded-sheet shadow-e3 reveal mx-auto max-w-3xl px-6 py-10 md:px-12">
           <SectionHeading title={title} lead={lead} strongLead />
           <Actions actions={actions} className="mt-8 justify-center" />
         </div>
