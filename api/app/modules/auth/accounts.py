@@ -37,6 +37,7 @@ from app.modules.auth.schemas import (
 )
 from app.modules.auth.service import RateLimitedError
 from app.modules.auth.tokens import hash_token, new_token
+from app.modules.billing.entitlements import plan_allows
 from app.modules.companies.models import Company
 from app.modules.identity.models import (
     EmailToken,
@@ -397,7 +398,10 @@ async def build_me(db: GlobalSession, caller: Caller, *, ai_key: bool = False) -
         companies=companies,
         active_company_id=active[1].id if active else None,
         role=role,  # type: ignore[arg-type]
-        permissions=sorted(permissions_for(role)),
+        # A Basic company does not see the Premium areas at all (menus are built from this list).
+        permissions=sorted(
+            name for name in permissions_for(role) if active is None or plan_allows(active[1], name)
+        ),
         mfa=state.value,
         terms_acceptance_required=not accepted,
         terms_version=terms.version,

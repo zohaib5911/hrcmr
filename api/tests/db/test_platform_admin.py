@@ -14,11 +14,12 @@ from typing import Any
 
 from sqlalchemy import text
 
+from app.modules.billing.plans import COMPANY_PLANS
 from tests.db.test_employee_documents import rig as rig
 from tests.support import step_up
 
 API = "/api/v1"
-ANNUAL_PENCE = 5000
+YEARLY_PENCE = 19990  # Premium 1 year, renewing (billing/plans.py)
 
 
 async def _platform_admin(rig: dict[str, Any], level: str) -> tuple[Any, uuid.UUID]:
@@ -67,12 +68,12 @@ async def test_the_overview_counts_companies_plans_and_money(rig: dict[str, Any]
     admin, _ = await _platform_admin(rig, "support")
     body = (await admin.get(f"{API}/platform/metrics")).json()
     assert body["companies_active"] == 2
-    assert body["plans_active"] == {"free": 0, "annual": 2, "ten_year": 0}
+    assert body["plans_active"] == {**dict.fromkeys(COMPANY_PLANS, 0), "premium_1y": 2}
     assert body["signups_24h"] == 2
     assert body["signups_7d"] == 2
     assert body["paid_entitled"] == 2
-    assert body["arr_pence"] == 2 * ANNUAL_PENCE
-    assert body["mrr_pence"] == round(2 * ANNUAL_PENCE / 12)
+    assert body["mrr_pence"] == round(2 * YEARLY_PENCE / 12)
+    assert body["arr_pence"] == body["mrr_pence"] * 12
     assert body["churn_30d"] == 0
     assert body["refunds_30d"] == 0
 
@@ -90,7 +91,7 @@ async def test_the_overview_counts_companies_plans_and_money(rig: dict[str, Any]
             text(
                 "insert into subscriptions (id, company_id, plan, status, "
                 "stripe_payment_intent_id, refunded_at) "
-                "values (:i, :c, 'ten_year', 'refunded', :p, :r)"
+                "values (:i, :c, 'premium_3y_once', 'refunded', :p, :r)"
             ),
             {
                 "i": uuid.uuid4(),
@@ -101,8 +102,8 @@ async def test_the_overview_counts_companies_plans_and_money(rig: dict[str, Any]
         )
     body = (await admin.get(f"{API}/platform/metrics")).json()
     assert body["paid_entitled"] == 1
-    assert body["arr_pence"] == ANNUAL_PENCE
-    assert body["mrr_pence"] == round(ANNUAL_PENCE / 12)
+    assert body["mrr_pence"] == round(YEARLY_PENCE / 12)
+    assert body["arr_pence"] == body["mrr_pence"] * 12
     assert body["churn_30d"] == 1
     assert body["refunds_30d"] == 1
 
@@ -198,7 +199,7 @@ async def test_extend_plan_comps_days_on_any_plan_and_moves_a_ten_year_end_date(
     async with rig["owner"].begin() as c:
         await c.execute(
             text(
-                "update companies set plan='ten_year', subscription_status='active', "
+                "update companies set plan='premium_3y_once', subscription_status='active', "
                 "subscription_ends_at=:e where id=:c"
             ),
             {"e": end, "c": rig["a"]},
@@ -348,7 +349,8 @@ async def test_concurrent_extensions_both_count_for_ten_year_and_complimentary_a
 
     async with rig["owner"].begin() as c:
         await c.execute(
-            text("update companies set plan='annual', comp_until=null where id=:c"), {"c": rig["a"]}
+            text("update companies set plan='premium_1y', comp_until=null where id=:c"),
+            {"c": rig["a"]},
         )
     before = datetime.now(UTC)
     await both(10, 20)
@@ -362,7 +364,7 @@ async def test_concurrent_extensions_both_count_for_ten_year_and_complimentary_a
     async with rig["owner"].begin() as c:
         await c.execute(
             text(
-                "update companies set plan='ten_year', subscription_status='active', "
+                "update companies set plan='premium_3y_once', subscription_status='active', "
                 "subscription_ends_at=:e where id=:c"
             ),
             {"e": end, "c": rig["a"]},

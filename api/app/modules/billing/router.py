@@ -2,7 +2,7 @@
 Stripe webhook.
 
 Amounts are never written here: Checkout charges the Stripe price configured for the plan
-(``STRIPE_PRICE_ANNUAL`` / ``STRIPE_PRICE_TEN_YEAR``). The webhook has no session and no CSRF token
+(``STRIPE_PRICE_*``, see ``plans.py``). The webhook has no session and no CSRF token
 (``/webhooks/`` is exempt in ``app/core/csrf.py``); Stripe's signature is its only credential.
 """
 
@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
+from app.core.config import AppEnv
 from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.core.schemas import RequestModel
@@ -22,7 +23,9 @@ from app.db.session import GlobalDb  # noqa: TC001  (FastAPI reads the dependenc
 from app.integrations.stripe import StripeError, StripeSignatureError
 from app.modules.auth.sessions import require_step_up
 from app.modules.billing import checkout, service
+from app.modules.billing.entitlements import tier_of
 from app.modules.billing.models import Subscription
+from app.modules.billing.plans import PLANS, CompanyPlan, PlanKey, Tier
 from app.modules.companies.models import Company
 from app.modules.rbac.deps import Access, require
 
@@ -39,7 +42,10 @@ BILLING_PATH = "/company/billing"
 
 class BillingOut(BaseModel):
     payments_enabled: bool
-    plan: str  # free | annual | ten_year
+    plan: CompanyPlan
+    tier: Tier  # what the plan includes: free (read-only), basic or premium
+    renews: bool  # the plan renews by itself (Stripe subscription)
+    simulated_checkout: bool  # no Stripe yet and not deployed: "buying" switches the plan on here
     subscription_status: str | None
     started_at: datetime | None
     ends_at: datetime | None
@@ -55,7 +61,7 @@ class CancelOut(BaseModel):
 
 
 class CheckoutIn(RequestModel):
-    plan: Literal["annual", "ten_year"]
+    plan: PlanKey
 
 
 class RedirectOut(BaseModel):
@@ -69,6 +75,14 @@ class WebhookOut(BaseModel):
 def _stripe(request: Request) -> Stripe:
     stripe: Stripe = request.app.state.stripe
     return stripe
+
+
+def _simulated(request: Request) -> bool:
+    """Payments switched on without Stripe, so the owner can try every plan on a development
+    machine. Never on staging or production: they refuse to start without Stripe, and this checks
+    the environment again so a missing key can never mean a free plan."""
+    settings = request.app.state.settings
+    return not _stripe(request).enabled and settings.app_env in (AppEnv.LOCAL, AppEnv.TEST)
 
 
 def _support_email(request: Request) -> str:
@@ -115,8 +129,11 @@ async def read_subscription(request: Request, access: Manager) -> BillingOut:
             access.db, stripe_subscription_id=company.stripe_subscription_id
         )
     return BillingOut(
-        payments_enabled=_stripe(request).enabled,
-        plan=company.plan,
+        payments_enabled=_stripe(request).enabled or _simulated(request),
+        plan=company.plan,  # type: ignore[arg-type]
+        tier=tier_of(company),
+        renews=company.plan in PLANS and PLANS[company.plan].renews,
+        simulated_checkout=_simulated(request),
         subscription_status=company.subscription_status,
         started_at=company.subscription_started_at,
         ends_at=company.subscription_ends_at,
@@ -136,6 +153,9 @@ async def create_checkout_session(
     not when the browser comes back."""
     require_step_up(access.caller.session)
     stripe = _stripe(request)
+    if _simulated(request):
+        await checkout.simulate(access, body.plan)
+        return RedirectOut(url=f"{BILLING_PATH}?checkout=success")
     if not stripe.enabled:
         raise _not_set_up()
     try:
@@ -180,7 +200,7 @@ async def create_portal_session(request: Request, access: Manager) -> RedirectOu
 
 @router.post("/billing/cancel", response_model=CancelOut)
 async def cancel_plan(request: Request, access: Manager) -> CancelOut:
-    """Cancels an annual plan's renewal: access continues to the end of the paid term, with no
+    """Cancels a renewing plan's renewal: access continues to the end of the paid term, with no
     refund. A 10-year plan never renews, so there is nothing to cancel."""
     require_step_up(access.caller.session)
     stripe = _stripe(request)
@@ -214,6 +234,11 @@ async def stripe_webhook(request: Request, db: GlobalDb) -> WebhookOut:
         raise AppError(
             "WEBHOOK_SIGNATURE_INVALID", "The signature is not valid.", status_code=400
         ) from exc
+    # A test-mode event must never change a plan on production, nor a live one off production.
+    production = request.app.state.settings.app_env is AppEnv.PRODUCTION
+    if bool(event.get("livemode")) is not production:
+        logger.warning("stripe_event_wrong_mode", event_id=event.get("id"))
+        return WebhookOut(received=True)
     try:
         outcome = await service.handle_event(
             db, stripe, event, payload, request.app.state.settings.web_origin

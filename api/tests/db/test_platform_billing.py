@@ -18,11 +18,16 @@ from pydantic import SecretStr
 from sqlalchemy import text
 
 from app.integrations.stripe import Stripe
+from app.modules.billing.plans import PLAN_KEYS
 from tests.db.test_employee_documents import rig as rig
 from tests.support import step_up
 
 API = "/api/v1"
-PLANS = {"annual": "price_annual", "ten_year": "price_ten_year"}
+PLANS = {
+    **{key: f"price_{key}" for key in PLAN_KEYS},
+    "premium_1y": "price_annual",
+    "premium_3y_once": "price_ten_year",
+}
 
 
 class FakeStripe:
@@ -97,7 +102,7 @@ async def _seed_annual(rig: dict[str, Any], company: uuid.UUID, subscription: st
         await c.execute(
             text(
                 "insert into subscriptions (id, company_id, plan, status, stripe_subscription_id) "
-                "values (:i, :c, 'annual', 'active', :s)"
+                "values (:i, :c, 'premium_1y', 'active', :s)"
             ),
             {"i": row, "c": company, "s": subscription},
         )
@@ -110,7 +115,7 @@ async def _seed_ten_year(rig: dict[str, Any], company: uuid.UUID, payment: str) 
         await c.execute(
             text(
                 "insert into subscriptions (id, company_id, plan, status, stripe_payment_intent_id) "
-                "values (:i, :c, 'ten_year', 'active', :p)"
+                "values (:i, :c, 'premium_3y_once', 'active', :p)"
             ),
             {"i": row, "c": company, "p": payment},
         )
@@ -149,8 +154,8 @@ async def test_the_subscription_list_shows_every_company_and_filters(rig: dict[s
     assert everything["total"] == 2
     names = {item["company_name"] for item in everything["items"]}
     assert len(names) == 2
-    ten = (await admin.get(f"{API}/platform/subscriptions?plan=ten_year")).json()
-    assert [item["plan"] for item in ten["items"]] == ["ten_year"]
+    ten = (await admin.get(f"{API}/platform/subscriptions?plan=premium_3y_once")).json()
+    assert [item["plan"] for item in ten["items"]] == ["premium_3y_once"]
     assert ten["items"][0]["stripe_payment_intent_id"] == "pi_ten"
     refunded = (await admin.get(f"{API}/platform/subscriptions?refunded=true")).json()
     assert refunded == {"items": [], "total": 0}

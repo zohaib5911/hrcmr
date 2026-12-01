@@ -11,29 +11,18 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusChip } from "@/components/ui/status-chip";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
+import { PlanPicker } from "@/components/marketing/plan-picker";
 import { attempt, type Problem } from "@/lib/auth/request";
 import type { components } from "@/lib/api/client";
+import { isPlanKey, money, PLAN_INFO, type PlanKey } from "@/lib/plans";
 
 import { FormSheet } from "./form-sheet";
 
 type Billing = components["schemas"]["BillingOut"];
-type Plan = "annual" | "ten_year";
+type Plan = PlanKey;
 
-/** Plan 8.16. Stripe charges the price configured for each plan; these words are the terms. */
-const PLANS: Record<Plan, { name: string; price: string; about: string; choose: string }> = {
-  annual: {
-    name: "1 year plan",
-    price: "£50 a year",
-    about: "Renews every year, by card. Cancel any time to stop the next renewal.",
-    choose: "Choose 1 year",
-  },
-  ten_year: {
-    name: "10 year plan",
-    price: "£240, paid once",
-    about: "One payment that covers 10 years. It does not renew.",
-    choose: "Choose 10 years",
-  },
-};
+/** A plan paid once can be paid for again in its last 60 days (the API allows the same window). */
+const RENEW_WINDOW_DAYS = 60;
 
 type Tone = "success" | "info" | "warning" | "neutral";
 
@@ -67,7 +56,14 @@ function before(instant: string | null, moment: Date): boolean {
 }
 
 function paidPlan(billing: Billing): Plan | null {
-  return billing.plan === "annual" || billing.plan === "ten_year" ? billing.plan : null;
+  return isPlanKey(billing.plan) ? billing.plan : null;
+}
+
+/** Within ``days`` of ``instant``, and before it. */
+function within(instant: string | null, moment: Date, days: number): boolean {
+  if (instant === null) return false;
+  const left = new Date(instant).getTime() - moment.getTime();
+  return left > 0 && left <= days * 86_400_000;
 }
 
 function isLive(billing: Billing, plan: Plan | null, moment: Date): boolean {
@@ -119,6 +115,9 @@ export function BillingPage({
   const pastDue = billing.subscription_status === "past_due";
   const inGrace = pastDue && before(billing.payment_grace_ends_at, moment);
   const lapsed = pastDue && billing.payment_grace_ends_at !== null && !inGrace;
+  const info = plan ? PLAN_INFO[plan] : null;
+  const renewByHand =
+    live && info !== null && !info.renews && within(billing.ends_at, moment, RENEW_WINDOW_DAYS);
   const status: { label: string; tone: Tone } | undefined = billing.subscription_status
     ? STATUS[billing.subscription_status]
     : undefined;
@@ -226,7 +225,11 @@ export function BillingPage({
         description="The company's plan, cancelling renewal, and payment details."
       />
 
-      {checkout === "success" ? (
+      {checkout === "success" && billing.simulated_checkout ? (
+        <Alert tone="success" title="Your plan is active">
+          This is a development machine without Stripe, so no payment was taken.
+        </Alert>
+      ) : checkout === "success" ? (
         <Alert tone="success" title="Thank you">
           Your plan starts once Stripe confirms the payment. If it still says Free, refresh this
           page in a minute.
@@ -264,18 +267,18 @@ export function BillingPage({
         <CardBody>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
             <dt className="text-label-secondary">Plan</dt>
-            <dd className="text-label">{plan ? PLANS[plan].name : "Free"}</dd>
+            <dd className="text-label">{info ? info.name : "Free"}</dd>
             <dt className="text-label-secondary">Price</dt>
-            <dd className="text-label">{plan ? PLANS[plan].price : "Free"}</dd>
+            <dd className="text-label">{info ? `${money(info.price)} ${info.cadence}` : "Free"}</dd>
             <dt className="text-label-secondary">Renewal</dt>
             <dd className="text-label">
               {!live || plan === null
                 ? "Not applicable"
                 : billing.cancel_at
                   ? `Ends ${onDay(billing.cancel_at)}. It will not renew.`
-                  : plan === "annual"
+                  : billing.renews
                     ? `Renews ${onDay(billing.ends_at)}`
-                    : `Runs until ${onDay(billing.ends_at)}. It does not renew.`}
+                    : `Runs until ${onDay(billing.ends_at)}. Renew it here in its last ${RENEW_WINDOW_DAYS} days.`}
             </dd>
             <dt className="text-label-secondary">Status</dt>
             <dd>
@@ -289,36 +292,42 @@ export function BillingPage({
         </CardBody>
       </Card>
 
-      {plan === null && billing.payments_enabled ? (
-        <section aria-labelledby="choose-plan" className="flex flex-col gap-3">
+      {!live && billing.payments_enabled ? (
+        <section aria-labelledby="choose-plan" className="flex flex-col gap-6">
           <h2 id="choose-plan" className="text-title-3 text-label">
             Choose a plan
           </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {(Object.keys(PLANS) as Plan[]).map((key) => (
-              <Card key={key}>
-                <CardHeader title={PLANS[key].name} description={PLANS[key].price} />
-                <CardBody className="flex flex-col gap-4">
-                  <p className="text-label-secondary">{PLANS[key].about}</p>
-                  <Button variant="filled" disabled={busy} onClick={() => void choose(key)}>
-                    {PLANS[key].choose}
-                  </Button>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
+          <PlanPicker action={{ kind: "choose", onChoose: (next) => void choose(next), busy }} />
         </section>
+      ) : null}
+
+      {renewByHand ? (
+        <Card>
+          <CardHeader
+            title="Renew your plan"
+            headingLevel={2}
+            description={`Your plan ends on ${onDay(billing.ends_at)}. Pay for the next term now and it starts the day this one ends.`}
+          />
+          <CardBody className="flex flex-wrap gap-3">
+            {(["premium_1y_once", "premium_3y_once"] as const).map((key) => (
+              <Button key={key} disabled={busy} onClick={() => void choose(key)}>
+                {`${PLAN_INFO[key].name}: ${money(PLAN_INFO[key].price)}`}
+              </Button>
+            ))}
+          </CardBody>
+        </Card>
       ) : null}
 
       {live && plan !== null ? (
         <Card>
           <CardHeader title="Cancel your plan" headingLevel={2} />
           <CardBody className="flex flex-col gap-4">
-            {plan === "annual" && billing.cancel_at === null ? (
+            {billing.renews && billing.cancel_at === null ? (
               <>
                 <p className="text-label-secondary">
                   Cancelling stops the renewal. Your plan stays active until{" "}
-                  {onDay(billing.ends_at)}, the end of the paid year. There is no refund.
+                  {onDay(billing.ends_at)}, the end of the period you have paid for. There is no
+                  refund.
                 </p>
                 <ConfirmDialog
                   trigger={<Button variant="gray">Cancel subscription</Button>}
@@ -329,15 +338,15 @@ export function BillingPage({
                   onConfirm={cancel}
                 />
               </>
-            ) : plan === "annual" ? (
+            ) : billing.renews ? (
               <p className="text-label-secondary">
                 Cancellation requested. Your plan ends on {onDay(billing.cancel_at)} and will not
                 renew.
               </p>
             ) : (
               <p className="text-label-secondary">
-                Your 10 year plan is a one-off purchase that does not renew, so there is nothing to
-                cancel. It runs until {onDay(billing.ends_at)}.
+                Your plan was paid once and does not renew, so there is nothing to cancel. It runs
+                until {onDay(billing.ends_at)}.
               </p>
             )}
           </CardBody>
@@ -349,7 +358,7 @@ export function BillingPage({
           <CardHeader
             title="Changing plan"
             headingLevel={2}
-            description="Switching between 1 year and 10 years is done by support for now."
+            description="To move between Basic and Premium, or to another term, contact support."
             actions={
               <Button asChild variant="gray">
                 <a

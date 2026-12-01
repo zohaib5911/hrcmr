@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, EmailStr, Field
 
 from app.core.schemas import RequestModel
+from app.modules.billing.plans import CompanyPlan  # noqa: TC001  (pydantic reads it)
 
 BankHolidayRegion = Literal["england-and-wales", "scotland", "northern-ireland"]
 Role = Literal[
@@ -85,7 +86,7 @@ class AcceptInvitationRequest(RequestModel):
 class CompanyMembership(BaseModel):
     company_id: uuid.UUID
     company_name: str
-    plan: Literal["free", "annual", "ten_year"]
+    plan: CompanyPlan
     role: Role
     status: Literal["active", "suspended"]
 

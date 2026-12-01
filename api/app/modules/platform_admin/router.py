@@ -19,6 +19,7 @@ from sqlalchemy import select
 
 from app.core.errors import ForbiddenError
 from app.jobs.queue import open_queue
+from app.modules.billing.plans import COMPANY_PLANS, PLAN_KEYS
 from app.modules.identity.models import PlatformAdmin
 from app.modules.platform_admin import (
     announcements,
@@ -75,7 +76,7 @@ Reader = Annotated[PlatformAccess, Depends(require_platform("platform.companies.
 Writer = Annotated[PlatformAccess, Depends(require_platform("platform.companies.write"))]
 Content = Annotated[PlatformAccess, Depends(require_platform("platform.content.write"))]
 Rerunner = Annotated[PlatformAccess, Depends(require_platform("platform.jobs.run"))]
-PLAN_PATTERN = "^(free|annual|ten_year)$"
+PLAN_PATTERN = f"^({'|'.join(COMPANY_PLANS)})$"
 STATUS_PATTERN = "^(active|suspended|pending_deletion|deleted)$"
 
 
@@ -206,7 +207,7 @@ async def mark_company_for_deletion(
 @router.get("/platform/subscriptions", response_model=SubscriptionsOut)
 async def list_subscriptions(
     access: Reader,
-    plan: Annotated[str | None, Query(pattern="^(annual|ten_year)$")] = None,
+    plan: Annotated[str | None, Query(pattern=f"^({'|'.join(PLAN_KEYS)})$")] = None,
     refunded: bool | None = None,
     limit: Annotated[int, Query(ge=1, le=billing.PAGE_MAX)] = 50,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,

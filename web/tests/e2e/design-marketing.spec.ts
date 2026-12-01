@@ -1,6 +1,6 @@
 /**
- * The pricing cards and the headcount slider (plan T1.5), on the development-only /design/marketing
- * page, because the production site has no prices to show until T18.1.
+ * The plan picker (OWN-2) on the development-only /design/marketing page: accessible in both themes,
+ * and the Premium price, saving and renewal choice follow the term.
  */
 import { expect, test } from "@playwright/test";
 
@@ -10,26 +10,26 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    test("the plan cards and the slider pass axe", async ({ page }) => {
+    test("the plan cards pass axe", async ({ page }) => {
       await page.goto("/design/marketing");
       await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
-      await expect(page.getByText("Best value")).toBeVisible();
+      await expect(page.getByText("Most popular")).toBeVisible();
       await audit(page, `${colorScheme} pricing`);
     });
   });
 }
 
-test("the slider moves with the arrow keys and the price per person falls", async ({ page }) => {
+test("Premium's price, saving and renewal choice follow the term", async ({ page }) => {
   await page.goto("/design/marketing");
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
-  const thumb = page.getByRole("slider", { name: "How many people work for you?" });
-  await expect(page.getByText("10 people")).toBeVisible();
-  await expect(page.getByText("£5.00").first()).toBeVisible(); // £50 a year over 10 people
-  await expect(page.getByText("£2.40").first()).toBeVisible(); // £240 over ten years, over 10 people
-  await thumb.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByText("11 people")).toBeVisible();
-  await page.keyboard.press("End");
-  await expect(page.getByText("250 people")).toBeVisible();
-  await expect(page.getByText("£0.20").first()).toBeVisible(); // £50 over 250 people
+  await expect(page.getByText("£19.90")).toBeVisible();
+  await expect(page.getByText("£199.90")).toBeVisible();
+  await expect(page.getByText("Save 44%")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Pay once, renew myself" })).toBeVisible();
+  await page.getByRole("radio", { name: "3 years" }).click();
+  await expect(page.getByText("£549.90")).toBeVisible();
+  await expect(page.getByText("Save 48%")).toBeVisible();
+  await page.getByRole("radio", { name: "Monthly" }).click();
+  await expect(page.getByText("£29.90")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Pay once, renew myself" })).toHaveCount(0);
 });
