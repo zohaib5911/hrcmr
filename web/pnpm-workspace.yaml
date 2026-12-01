@@ -23,11 +23,14 @@ onlyBuiltDependencies: []
 ignoredBuiltDependencies:
   - unrs-resolver
 
-# T21.3: patched transitive tooling dependencies. Remove each override once its parent
-# requires the patched major: GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch).
+# T21.3 / FIX-audit (2026-12-02): patched transitive tooling dependencies. Remove each override once
+# its parent requires the patched version: GHSA-3g3m-2fjr-6pw4 and GHSA-qxr8-q827-836c (glob),
+# GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (minimatch),
+# GHSA-37g9-w4hg-h9qr (ws). Every version here is past the 14-day wait.
 overrides:
-  "@sentry/bundler-plugins>glob": 14.0.2
-  "@typescript-eslint/typescript-estree>minimatch": 11.0.1
+  "glob@>=13.0.5 <14.0.6": 14.0.6
+  "minimatch@>=7.4.0 <11.0.8": 11.0.8
+  "ws@>=8.0.0 <8.23.0": 8.23.0
 
 # FIX-dev (2026-11-18, owner-approved): GHSA-fc5q-39xc-vjpf (picomatch ReDoS) has no patched release.
 # picomatch is reached only through @sentry/nextjs > @rollup/plugin-commonjs, a build-time plugin
