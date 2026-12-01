@@ -79,8 +79,13 @@ test("leave request, approval, calendar, profile adjustments and own cancellatio
   await expect(review).toBeHidden();
   await expect(page.getByText("No requests awaiting your decision")).toBeVisible();
   await page.goto("/leave");
+  // Changing the month loads that month's calendar: wait for it, a busy CI runner can be slow.
+  const february = page.waitForResponse(
+    (r) => r.url().includes(`/leave/calendar?month=${YEAR}-02`) && r.ok(),
+  );
   await page.getByLabel("Month", { exact: true }).fill(`${YEAR}-02`);
-  await expect(page.getByRole("button", { name: MONDAY_LABEL })).toBeVisible();
+  await february;
+  await expect(page.getByRole("button", { name: MONDAY_LABEL })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: MONDAY_LABEL }).click();
   await expect(
     page.getByText("Ben Leave · Annual Leave · approved", { exact: true }),
