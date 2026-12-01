@@ -3,6 +3,16 @@ import { API, csrfHeaders } from "../../support/accounts";
 import { audit } from "../../support/axe";
 import { expect, test } from "../../support/fixtures";
 
+/**
+ * The leave is booked in February next year, so the dates are always in the future and the month has
+ * no UK bank holiday (FIX-leave-date: fixed November 2026 dates broke the test once they had passed).
+ */
+const YEAR = new Date().getFullYear() + 1;
+const FEB_1_WEEKDAY = new Date(Date.UTC(YEAR, 1, 1)).getUTCDay(); // 0 = Sunday
+const MONDAY = 1 + ((8 - FEB_1_WEEKDAY) % 7) + 7; // the second Monday of February
+const day = (offset: number) => `${YEAR}-02-${String(MONDAY + offset).padStart(2, "0")}`;
+const MONDAY_LABEL = `Monday ${MONDAY} February ${YEAR}, 1 leave requests`;
+
 test("leave request, approval, calendar, profile adjustments and own cancellation", async ({
   page,
   context,
@@ -51,8 +61,8 @@ test("leave request, approval, calendar, profile adjustments and own cancellatio
   const form = page.getByRole("dialog", { name: "Request leave on behalf" });
   await form.getByLabel("Employee", { exact: true }).selectOption(people[1]!);
   await form.getByLabel("Leave type", { exact: true }).selectOption({ label: "Annual Leave" });
-  await form.getByLabel("Start date", { exact: true }).fill("2026-11-09");
-  await form.getByLabel("End date", { exact: true }).fill("2026-11-10");
+  await form.getByLabel("Start date", { exact: true }).fill(day(0));
+  await form.getByLabel("End date", { exact: true }).fill(day(1));
   await form.getByLabel("End date", { exact: true }).press("Tab");
   await expect(form.getByRole("status")).toHaveText("2 working days");
   await form.getByRole("button", { name: "Submit request" }).click();
@@ -69,11 +79,9 @@ test("leave request, approval, calendar, profile adjustments and own cancellatio
   await expect(review).toBeHidden();
   await expect(page.getByText("No requests awaiting your decision")).toBeVisible();
   await page.goto("/leave");
-  await page.getByLabel("Month", { exact: true }).fill("2026-11");
-  await expect(
-    page.getByRole("button", { name: "Monday 9 November 2026, 1 leave requests" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Monday 9 November 2026, 1 leave requests" }).click();
+  await page.getByLabel("Month", { exact: true }).fill(`${YEAR}-02`);
+  await expect(page.getByRole("button", { name: MONDAY_LABEL })).toBeVisible();
+  await page.getByRole("button", { name: MONDAY_LABEL }).click();
   await expect(
     page.getByText("Ben Leave · Annual Leave · approved", { exact: true }),
   ).toBeVisible();
@@ -103,8 +111,8 @@ test("leave request, approval, calendar, profile adjustments and own cancellatio
   await page.goto("/my-leave");
   await page.getByRole("button", { name: "Request leave", exact: true }).click();
   const own = page.getByRole("dialog", { name: "Request leave", exact: true });
-  await own.getByLabel("Start date", { exact: true }).fill("2026-11-12");
-  await own.getByLabel("End date", { exact: true }).fill("2026-11-12");
+  await own.getByLabel("Start date", { exact: true }).fill(day(3));
+  await own.getByLabel("End date", { exact: true }).fill(day(3));
   await own.getByLabel("End date", { exact: true }).press("Tab");
   await expect(own.getByRole("status")).toHaveText("1 working days");
   await own.getByRole("button", { name: "Submit request" }).click();
