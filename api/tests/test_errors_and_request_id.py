@@ -16,7 +16,7 @@ from app.core.config import Settings
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, PlanRequiredError
 from app.main import create_app
 from tests.support import build_settings, csrf_ready
-from tests.test_config import DEPLOYED_EXTRAS
+from tests.test_config import deployed
 
 
 @pytest.fixture(autouse=True)
@@ -252,7 +252,7 @@ async def test_docs_are_served_locally() -> None:
 
 @pytest.mark.parametrize("env", ["staging", "production"])
 async def test_docs_and_openapi_are_not_served_when_deployed(env: str) -> None:
-    app = make_app(build_settings(app_env=env, **DEPLOYED_EXTRAS))
+    app = make_app(build_settings(app_env=env, **deployed(env)))
     async with LifespanManager(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
