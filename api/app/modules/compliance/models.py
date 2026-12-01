@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, RecordMixin, TenantMixin
+from app.db.types import EncryptedString
 
 REGION_CHECK = "calendar_region in ('england-and-wales', 'scotland', 'northern-ireland')"
 REPORT_CHECK = (
@@ -66,9 +67,14 @@ class ChangeOfCircumstances(Base, RecordMixin, ReportingMixin, TenantMixin):
     deadline_date: Mapped[date] = mapped_column(Date, nullable=False)
     employment_type: Mapped[str | None] = mapped_column(String(12))
     job_title: Mapped[str | None] = mapped_column(String(160))
-    nationality: Mapped[str | None] = mapped_column(String(80))
-    contact_number: Mapped[str | None] = mapped_column(String(40))
-    address: Mapped[str | None] = mapped_column(Text)
+    # The worker's new personal details: encrypted at rest (OWN-4).
+    nationality: Mapped[str | None] = mapped_column(
+        EncryptedString("change_of_circumstances.nationality")
+    )
+    contact_number: Mapped[str | None] = mapped_column(
+        EncryptedString("change_of_circumstances.contact_number")
+    )
+    address: Mapped[str | None] = mapped_column(EncryptedString("change_of_circumstances.address"))
     ack_inform_hr: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     ack_home_office_interview: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=false()

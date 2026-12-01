@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, RecordMixin, TenantMixin
+from app.db.types import EncryptedString
 
 BUDGET_PERIODS = "('year','month','hour')"
 
@@ -141,7 +142,7 @@ class Candidate(Base, RecordMixin, TenantMixin):
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str | None] = mapped_column(String(254))
-    phone: Mapped[str | None] = mapped_column(String(40))
+    phone: Mapped[str | None] = mapped_column(EncryptedString("candidates.phone"))  # OWN-4
     source: Mapped[str | None] = mapped_column(String(40))
     cv_file_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("files.id", ondelete="RESTRICT")
@@ -177,7 +178,7 @@ class Application(Base, RecordMixin, TenantMixin):
         JSONB, nullable=False, server_default="[]"
     )
     needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
-    cover_note: Mapped[str | None] = mapped_column(Text)
+    cover_note: Mapped[str | None] = mapped_column(EncryptedString("applications.cover_note"))
     applied_via: Mapped[str] = mapped_column(String(14), nullable=False, server_default="admin")
 
 
@@ -202,7 +203,7 @@ class Interview(Base, RecordMixin, TenantMixin):
         ARRAY(Uuid), nullable=False, server_default="{}"
     )
     outcome: Mapped[str] = mapped_column(String(10), nullable=False, server_default="pending")
-    notes: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(EncryptedString("interviews.notes"))
 
 
 class Offer(Base, RecordMixin, TenantMixin):
