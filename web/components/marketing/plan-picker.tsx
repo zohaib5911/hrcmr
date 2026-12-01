@@ -52,7 +52,7 @@ export function PlanPicker({ action }: { action: PlanAction }) {
         value={term}
         onValueChange={setTerm}
         segments={TERMS}
-        className="w-full max-w-sm"
+        className="flex w-full max-w-sm *:flex-1"
       />
       <ul className="grid w-full max-w-5xl items-stretch gap-6 md:grid-cols-2">
         <PlanCard
@@ -60,6 +60,10 @@ export function PlanPicker({ action }: { action: PlanAction }) {
           blurb="Everyday HR for a small team: records, leave, time and right to work."
           price={money(PRICES.basicMonthly)}
           cadence="a month"
+          extra={
+            // Keeps Basic's button level with Premium's while Premium shows its renewal choice.
+            term === "monthly" ? null : <div aria-hidden className="h-8" />
+          }
           features={FEATURES.map((f) => ({ label: f.label, included: f.basic }))}
           button={planButton(action, "basic_monthly", "Choose Basic")}
         />
@@ -91,7 +95,7 @@ export function PlanPicker({ action }: { action: PlanAction }) {
                 value={renewal}
                 onValueChange={setRenewal}
                 segments={RENEWALS}
-                className="w-full"
+                className="flex w-full *:flex-1"
               />
             )
           }
