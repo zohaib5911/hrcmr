@@ -164,7 +164,7 @@ async def setup(database: DatabaseUnderTest) -> AsyncIterator[Setup]:
             await ctx.owner("truncate users, companies cascade")
             await ctx.owner(
                 "insert into companies (id, name, slug, plan, subscription_status) "
-                "values (:i, 'Co', 'co', 'annual', 'active')",
+                "values (:i, 'Co', 'co', 'premium_1y', 'active')",
                 i=ctx.company,
             )
             yield ctx
@@ -617,7 +617,7 @@ async def test_a_company_always_keeps_one_active_company_admin(database: Databas
         await c.execute(
             text(
                 "insert into companies (id, name, slug, plan, subscription_status) "
-                "values (:i, 'Co', 'co', 'annual', 'active')"
+                "values (:i, 'Co', 'co', 'premium_1y', 'active')"
             ),
             {"i": company},
         )

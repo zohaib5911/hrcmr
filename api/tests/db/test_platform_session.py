@@ -41,7 +41,7 @@ async def _rig(
         await c.execute(
             text(
                 "insert into companies (id, name, slug, plan, subscription_status) "
-                "values (:i, 'Company a', 'a', 'annual', 'active')"
+                "values (:i, 'Company a', 'a', 'premium_1y', 'active')"
             ),
             {"i": company},
         )

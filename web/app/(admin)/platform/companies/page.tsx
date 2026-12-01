@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { CompaniesList, type CompanyFilters } from "@/components/platform/companies-list";
 import { platformApi, dataOrSessionRedirect, sessionStartPath } from "@/lib/platform/guard";
 import { AdminPage } from "@/components/platform/admin-page";
+import { isPlanKey } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Companies", robots: { index: false, follow: false } };
 export default async function Page({
@@ -18,7 +19,7 @@ export default async function Page({
       : undefined;
   const filters: CompanyFilters = {
     q: value("q").slice(0, 120) || undefined,
-    plan: ["free", "annual", "ten_year"].includes(value("plan")) ? value("plan") : undefined,
+    plan: value("plan") === "free" || isPlanKey(value("plan")) ? value("plan") : undefined,
     status: ["active", "suspended", "pending_deletion", "deleted"].includes(value("status"))
       ? value("status")
       : undefined,

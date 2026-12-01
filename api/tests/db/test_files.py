@@ -83,7 +83,7 @@ async def api(database: DatabaseUnderTest) -> AsyncIterator[dict[str, Any]]:
             await c.execute(
                 text(
                     "insert into companies (id, name, slug, plan, subscription_status) "
-                    "values (:i, :n, :s, 'annual', 'active')"
+                    "values (:i, :n, :s, 'premium_1y', 'active')"
                 ),
                 {"i": ident, "n": f"Company {slug}", "s": slug},
             )

@@ -5,10 +5,8 @@ import { ROLE_LABELS } from "@/lib/auth/roles";
 type Me = components["schemas"]["MeResponse"];
 type Membership = components["schemas"]["CompanyMembership"];
 
-const PLANS = { free: "free", annual: "annual", ten_year: "ten-year" } as const;
-
 function company(membership: Membership): ShellCompany {
-  return { id: membership.company_id, name: membership.company_name, plan: PLANS[membership.plan] };
+  return { id: membership.company_id, name: membership.company_name, plan: membership.plan };
 }
 
 /** What the shell shows about the person, from what the API says. `null` if no company is chosen yet. */

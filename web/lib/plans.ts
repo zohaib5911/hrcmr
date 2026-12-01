@@ -105,6 +105,13 @@ export const PLAN_INFO: Record<PlanKey, PlanInfo> = {
   },
 };
 
+/** The full name, with how it renews, for admin lists: "Premium, 1 year (paid once)". */
+export function planLabel(key: string): string {
+  if (!isPlanKey(key)) return key === "free" ? "Free" : key;
+  const info = PLAN_INFO[key];
+  return info.renews || info.tier === "basic" ? info.name : `${info.name} (paid once)`;
+}
+
 export function isPlanKey(value: string | null | undefined): value is PlanKey {
   return value != null && value in PLAN_INFO;
 }

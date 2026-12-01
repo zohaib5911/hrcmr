@@ -12,8 +12,8 @@ import type { ShellSession } from "./shell-types";
 
 const SESSION: ShellSession = {
   user: { name: "Ada Lovelace", email: "ada@example.test", role: "Company Admin" },
-  company: { id: "c1", name: "Analytical Engines Ltd", plan: "annual" },
-  companies: [{ id: "c1", name: "Analytical Engines Ltd", plan: "annual" }],
+  company: { id: "c1", name: "Analytical Engines Ltd", plan: "premium_1y" },
+  companies: [{ id: "c1", name: "Analytical Engines Ltd", plan: "premium_1y" }],
 };
 
 async function loadShell(pathname: string) {
@@ -80,7 +80,7 @@ describe("the sidebar", () => {
       </AppShell>,
     );
     expect(screen.getByText("Analytical Engines Ltd")).toBeInTheDocument();
-    expect(screen.getByText("1 year")).toBeInTheDocument();
+    expect(screen.getByText("Premium")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Ada Lovelace/ })).toHaveAttribute("href", "/profile");
   });
 
