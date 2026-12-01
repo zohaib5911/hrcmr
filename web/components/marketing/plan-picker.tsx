@@ -188,12 +188,15 @@ function PlanCard({
             key={feature.label}
             className={cn(
               "text-callout flex gap-3",
-              feature.included ? "text-label" : "text-label-tertiary",
+              feature.included ? "text-label" : "text-label-secondary",
             )}
           >
             <Icon
               icon={feature.included ? Check : X}
-              className={cn("mt-0.5 shrink-0", feature.included ? "text-success" : "")}
+              className={cn(
+                "mt-0.5 shrink-0",
+                feature.included ? "text-success" : "text-label-tertiary",
+              )}
             />
             <span>
               <span className="sr-only">{feature.included ? "Included: " : "Not included: "}</span>
