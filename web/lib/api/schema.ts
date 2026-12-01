@@ -854,7 +854,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a company and its first admin */
+        /**
+         * Create a company and its first admin
+         * @description 202 and an e-mail to confirm the address; or, while no e-mail service is set up, 200 and
+         *     the new admin is signed straight in (no screen claims an e-mail that was never sent).
+         */
         post: operations["auth_signup"];
         delete?: never;
         options?: never;
@@ -1202,7 +1206,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Latest Export
+         * @description The caller's newest export, so the page can show its progress and the download.
+         */
+        get: operations["account_lifecycle_latest_export"];
         put?: never;
         /** Request Export */
         post: operations["account_lifecycle_request_export"];
@@ -6157,6 +6165,11 @@ export interface components {
              * @description While invited: when the link ends.
              */
             invite_expires_at: string | null;
+            /**
+             * Invite Link
+             * @description Only right after inviting while no e-mail service is set up: pass it on.
+             */
+            invite_link?: string | null;
             /** Is You */
             is_you: boolean;
             /** Last Login At */
@@ -16280,13 +16293,22 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Signed in: e-mail is not set up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
             /** @description Successful Response */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Accepted"];
+                    "application/json": components["schemas"]["Accepted"] | components["schemas"]["LoginResponse"];
                 };
             };
             /** @description The request could not be completed. `error.code` says why. */
@@ -17340,6 +17362,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletionOut"];
+                };
+            };
+            /** @description The request could not be completed. `error.code` says why. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Something failed on our side. Quote `error.request_id` to support. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    account_lifecycle_latest_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"] | null;
                 };
             };
             /** @description The request could not be completed. `error.code` says why. */
