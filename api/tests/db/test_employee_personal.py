@@ -118,6 +118,25 @@ async def test_details_address_and_contacts_are_saved_and_audited(rig: dict[str,
     assert again.json()["line1"] == "2 High Street"  # one current address, replaced in place
     assert (await hr.put(f"{base}/address", json={"line1": " "})).status_code == 422
 
+    # OWN-4: the personal details are stored encrypted; names and the e-mail stay searchable.
+    async with rig["owner"].connect() as c:
+        stored = (
+            await c.execute(
+                text(
+                    "select e.phone, e.date_of_birth, e.gender, e.marital_status, e.nationality, "
+                    "a.postcode, a.line1, a.city_county, e.first_name, e.email "
+                    "from employees e join employee_addresses a on a.employee_id = e.id "
+                    "where e.id = :e"
+                ),
+                {"e": emp},
+            )
+        ).one()
+    assert all(value.startswith("v1:") for value in stored[:8]), stored
+    assert "1990" not in stored[1]
+    assert "SW1A" not in stored[5]
+    assert stored[8:] == ("Amira", "amira.hassan@example.com")
+    assert (await hr.get(f"{base}/personal")).json()["details"]["date_of_birth"] == "1990-04-02"
+
     contact = {"name": "Sam Hassan", "relationship": "civil_partner", "phone": "07700 900456"}
     made = await hr.post(f"{base}/contacts", json=contact)
     assert made.status_code == 201, made.text

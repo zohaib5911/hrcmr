@@ -175,7 +175,7 @@ Checks:
 | `first_name` | VARCHAR(100) | no |  |  |
 | `last_name` | VARCHAR(100) | no |  |  |
 | `email` | VARCHAR(254) | yes |  |  |
-| `phone` | VARCHAR(40) | yes |  |  |
+| `phone` | TEXT | yes |  |  |
 | `source` | VARCHAR(40) | yes |  |  |
 | `cv_file_id` | UUID | yes |  | references `files` |
 | `archived_at` | TIMESTAMP WITH TIME ZONE | yes |  |  |
@@ -221,8 +221,8 @@ Checks:
 | `deadline_date` | DATE | no |  |  |
 | `employment_type` | VARCHAR(12) | yes |  |  |
 | `job_title` | VARCHAR(160) | yes |  |  |
-| `nationality` | VARCHAR(80) | yes |  |  |
-| `contact_number` | VARCHAR(40) | yes |  |  |
+| `nationality` | TEXT | yes |  |  |
+| `contact_number` | TEXT | yes |  |  |
 | `address` | TEXT | yes |  |  |
 | `ack_inform_hr` | BOOLEAN | no | `false` |  |
 | `ack_home_office_interview` | BOOLEAN | no | `false` |  |
@@ -665,10 +665,10 @@ Checks:
 |---|---|---|---|---|
 | `company_id` | UUID | no |  | references `companies` |
 | `employee_id` | UUID | no |  | references `employees` |
-| `name` | VARCHAR(120) | no |  |  |
+| `name` | TEXT | no |  |  |
 | `relationship` | VARCHAR(20) | no |  |  |
-| `phone` | VARCHAR(40) | no |  |  |
-| `email` | VARCHAR(254) | yes |  |  |
+| `phone` | TEXT | no |  |  |
+| `email` | TEXT | yes |  |  |
 | `address` | TEXT | yes |  |  |
 | `details` | TEXT | yes |  |  |
 | `id` | UUID | no | `uuid_generate_v7()` | primary key |
@@ -687,11 +687,11 @@ Checks:
 |---|---|---|---|---|
 | `company_id` | UUID | no |  | references `companies` |
 | `employee_id` | UUID | no |  | references `employees` |
-| `postcode` | VARCHAR(12) | yes |  |  |
-| `line1` | VARCHAR(120) | no |  |  |
-| `line2` | VARCHAR(120) | yes |  |  |
-| `line3` | VARCHAR(120) | yes |  |  |
-| `city_county` | VARCHAR(120) | yes |  |  |
+| `postcode` | TEXT | yes |  |  |
+| `line1` | TEXT | no |  |  |
+| `line2` | TEXT | yes |  |  |
+| `line3` | TEXT | yes |  |  |
+| `city_county` | TEXT | yes |  |  |
 | `country` | VARCHAR(80) | yes |  |  |
 | `is_current` | BOOLEAN | no | `true` |  |
 | `id` | UUID | no | `uuid_generate_v7()` | primary key |
@@ -733,7 +733,7 @@ Checks:
 |---|---|---|---|---|
 | `company_id` | UUID | no |  | references `companies` |
 | `employee_id` | UUID | no |  | references `employees` |
-| `account_holder` | VARCHAR(120) | no |  |  |
+| `account_holder` | TEXT | no |  |  |
 | `bank_name` | VARCHAR(120) | no |  |  |
 | `sort_code` | TEXT | no |  |  |
 | `account_number` | TEXT | no |  |  |
@@ -879,12 +879,12 @@ Checks:
 | `first_name` | VARCHAR(100) | no |  |  |
 | `last_name` | VARCHAR(100) | no |  |  |
 | `email` | VARCHAR(254) | no |  |  |
-| `phone` | VARCHAR(40) | yes |  |  |
-| `alt_phone` | VARCHAR(40) | yes |  |  |
-| `date_of_birth` | DATE | yes |  |  |
-| `gender` | VARCHAR(30) | yes |  |  |
-| `marital_status` | VARCHAR(30) | yes |  |  |
-| `nationality` | VARCHAR(80) | yes |  |  |
+| `phone` | TEXT | yes |  |  |
+| `alt_phone` | TEXT | yes |  |  |
+| `date_of_birth` | TEXT | yes |  |  |
+| `gender` | TEXT | yes |  |  |
+| `marital_status` | TEXT | yes |  |  |
+| `nationality` | TEXT | yes |  |  |
 | `photo_file_id` | UUID | yes |  | references `files` |
 | `hire_date` | DATE | no |  |  |
 | `status` | VARCHAR(10) | no | `active` |  |

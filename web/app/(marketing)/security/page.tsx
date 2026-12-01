@@ -22,7 +22,7 @@ const FEATURES = [
   {
     icon: Lock,
     title: "Encrypted details",
-    body: "Sensitive details such as passport and national insurance numbers are encrypted before they are stored.",
+    body: "Personal details are encrypted with AES-256 before they are stored: phone numbers, home addresses, dates of birth, emergency contacts, bank details, passport and National Insurance numbers.",
   },
   {
     icon: Users,

@@ -264,3 +264,52 @@ def test_leave_defaults_backfill_existing_companies_without_changing_settings() 
         asyncio.run(seed(db.owner_url))
         command.upgrade(config, "head")
         asyncio.run(verify(db.owner_url))
+
+
+def test_personal_details_already_stored_are_encrypted_in_place_and_back() -> None:
+    """OWN-4: rows written before the change are encrypted by the migration and decrypted again on
+    the way down, so no value is lost either way."""
+    import os
+    from datetime import date
+
+    from app.core.crypto import KeyRing, decrypt, set_keyring
+
+    async def run(url: str, sql: str, **params: object) -> list[tuple[object, ...]]:
+        engine = engine_for(url, poolclass=NullPool)
+        try:
+            async with engine.begin() as connection:
+                result = await connection.execute(text(sql), params)
+                return [tuple(row) for row in result.all()] if result.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    set_keyring(KeyRing(keys={"k1": os.urandom(32)}, active_kid="k1", blind_key=os.urandom(32)))
+    try:
+        with temporary_database(migrate=False) as db:
+            config = alembic_config(db.owner_url)
+            command.upgrade(config, "0073_plans")
+            asyncio.run(
+                run(
+                    db.owner_url,
+                    "with c as (insert into companies (name, slug) values ('Old', 'old') "
+                    "returning id) insert into employees (company_id, employee_number, first_name, "
+                    "last_name, email, hire_date, phone, date_of_birth) select id, 'E1', 'Ada', "
+                    "'Lovelace', 'ada@example.com', '2025-01-06', '07700 900123', '1990-04-02' "
+                    "from c",
+                )
+            )
+            command.upgrade(config, "head")
+            ((phone, born, name),) = asyncio.run(
+                run(db.owner_url, "select phone, date_of_birth, first_name from employees")
+            )
+            assert decrypt(str(phone), context="employees.phone") == "07700 900123"
+            assert date.fromisoformat(decrypt(str(born), context="employees.date_of_birth")) == (
+                date(1990, 4, 2)
+            )
+            assert name == "Ada"
+            command.downgrade(config, "0073_plans")
+            assert asyncio.run(run(db.owner_url, "select phone, date_of_birth from employees")) == [
+                ("07700 900123", date(1990, 4, 2))
+            ]
+    finally:
+        set_keyring(None)
