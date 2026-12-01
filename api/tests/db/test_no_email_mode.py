@@ -105,3 +105,17 @@ async def test_an_invitation_returns_its_link_instead_of_an_email(
     assert "/accept-invite?token=" in invited.json()["invite_link"]
     assert mail.sent == []
     assert PASSWORD  # the sign-up body above used the shared strong password
+
+
+async def test_deleting_the_company_says_openly_that_the_code_cannot_be_sent(
+    client: tuple[httpx.AsyncClient, Mailbox], database: DatabaseUnderTest
+) -> None:
+    http, mail = client
+    assert (await http.post("/api/v1/auth/signup", json=signup_body())).status_code == 200
+    await paid(database)
+    await step_up(http)
+    refused = await http.post("/api/v1/companies/me/deletion-request", json={})
+    assert refused.status_code == 503
+    assert refused.json()["error"]["code"] == "EMAIL_UNAVAILABLE"
+    assert (await http.get("/api/v1/companies/me/deletion-request")).json() is None
+    assert mail.sent == []

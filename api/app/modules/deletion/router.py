@@ -171,6 +171,13 @@ async def deletion_request(access: Deleter) -> DeletionOut | None:
 async def request_deletion(body: DeletionIn, request: Request, access: Deleter) -> DeletionOut:
     """Starts a request and e-mails its code, or sends a new code for the person's own request."""
     require_step_up(access.caller.session)
+    if not request.app.state.settings.email_delivery_enabled:  # the code only travels by e-mail
+        raise AppError(
+            "EMAIL_UNAVAILABLE",
+            "Email is not switched on yet, so we cannot send the code. "
+            "Contact support to delete the account.",
+            status_code=503,
+        )
     db, me, now = access.db, access.caller.user_id, datetime.now(UTC)
     row = await _open(db, lock=True)
     if row is not None and row.confirmed_at is not None:
