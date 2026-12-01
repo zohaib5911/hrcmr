@@ -42,7 +42,7 @@ test("a new free company subscribes, adds its first employee and reviews their R
     });
     expect(paid.status(), await paid.text()).toBe(200);
     await page.reload();
-    await expect(page.getByText("1 year plan", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Premium", { exact: true }).first()).toBeVisible();
     await page.goto("/employees/new");
     await page.getByLabel("First name", { exact: true }).fill("Ravi");
     await page.getByLabel("Last name", { exact: true }).fill("Onboarding");
