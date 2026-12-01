@@ -1074,7 +1074,7 @@ Each module lists **screens**, **behaviour rules** and **reference data**. The b
   - **"What can each role do?"** viewer: pick a role to see a grouped list of every screen and action.
 
 ### 8.16 Billing and account lifecycle
-- **Plans:** Free / Annual (£50 per year, Stripe subscription) / 10-year (£240 one-off Stripe Checkout payment; stores `subscription_ends_at = +10 years`). Prices are configured by Stripe price id (`STRIPE_PRICE_ANNUAL`, `STRIPE_PRICE_TEN_YEAR`); never hard-code amounts in logic.
+- **Plans (owner decision 2026-12-02, OWN-2; replaces Annual/10-year):** Free (sign in and look around, read-only) / Basic £19.90 a month / Premium £29.90 a month, £199.90 for 1 year or £549.90 for 3 years. The 1 and 3 year plans either renew automatically (Stripe subscription) or are paid once (one-off Checkout payment, renewable by hand in the last 60 days, the new term starting when the current one ends). Monthly always renews; the website does not mention it. Basic has everyday HR; Premium adds the sponsor licence areas (compliance, SOC, recruitment, learning, policies, reports, AI). The list lives in `api/app/modules/billing/plans.py`; Stripe charges the price behind each plan's `STRIPE_PRICE_*`, and the plan is read from the charged price, never from the browser. Production refuses Stripe test keys and the webhook ignores events whose `livemode` does not match.
 - **Entitlements:**
   - `is_entitled` = an active paid plan.
   - Free or lapsed = **read-only**: every write endpoint returns `402 PLAN_REQUIRED` except auth, profile, billing, export and deletion. Adding employees requires paid.
