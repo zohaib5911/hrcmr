@@ -41,7 +41,7 @@ from app.modules.auth.deps import (
     user_agent,
 )
 from app.modules.auth.policy import mfa_state, require_mfa_satisfied
-from app.modules.billing.entitlements import is_entitled, is_gated
+from app.modules.billing.entitlements import is_entitled, is_gated, plan_allows
 from app.modules.companies.models import Company
 from app.modules.identity.models import Membership, TermsAcceptance
 from app.modules.rbac.reports import Relation, ReportsGraph
@@ -220,6 +220,12 @@ def require(permission: str) -> Callable[..., AsyncIterator[Access]]:
         scope = scope_for(role, permission)
         if scope is None:
             raise ForbiddenError
+        if not plan_allows(company, permission):
+            raise AppError(
+                "PREMIUM_REQUIRED",
+                "This is part of the Premium plan. Upgrade on the billing page to use it.",
+                status_code=402,
+            )
         if is_gated(request.method, permission) and not is_entitled(company):
             raise AppError(
                 "PLAN_REQUIRED",

@@ -18,6 +18,7 @@ from app.integrations.stripe import (
     sign,
     verify_signature,
 )
+from app.modules.billing.plans import PLAN_KEYS
 
 SECRET = "whsec_test"
 NOW = 1_800_000_000
@@ -60,7 +61,11 @@ def _stripe(handler: httpx.MockTransport) -> Stripe:
     return Stripe(
         SecretStr("rk_test_x"),
         SecretStr(SECRET),
-        {"annual": "price_a", "ten_year": "price_t"},
+        {
+            **{key: f"price_{key}" for key in PLAN_KEYS},
+            "premium_1y": "price_a",
+            "premium_3y_once": "price_t",
+        },
         client=httpx.AsyncClient(transport=handler),
     )
 
@@ -81,7 +86,7 @@ async def test_a_failed_write_is_retried_with_the_same_idempotency_key(
     session = await stripe.create_checkout_session(
         company_id="c1",
         customer="cus_1",
-        plan="ten_year",
+        plan="premium_3y_once",
         success_url="https://app/ok",
         cancel_url="https://app/no",
         idempotency_key="checkout-c1-1",
@@ -116,5 +121,7 @@ async def test_ids_from_events_cannot_change_the_path() -> None:
 
 
 def test_payments_are_off_without_a_key_or_a_price() -> None:
-    assert not Stripe(None, None, {"annual": "p", "ten_year": "q"}).enabled
-    assert not Stripe(SecretStr("rk"), None, {"annual": "p", "ten_year": None}).enabled
+    assert not Stripe(None, None, dict.fromkeys(PLAN_KEYS, "p")).enabled
+    assert not Stripe(
+        SecretStr("rk"), None, {**dict.fromkeys(PLAN_KEYS, "p"), "premium_3y_once": None}
+    ).enabled

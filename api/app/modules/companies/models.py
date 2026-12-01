@@ -27,6 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, RecordMixin, TenantMixin
+from app.modules.billing.plans import COMPANY_PLANS
 from app.modules.companies.reference import (
     COMPLIANCE_DOCUMENT_TYPES,
     LEGAL_STRUCTURES,
@@ -36,7 +37,6 @@ from app.modules.companies.reference import (
 )
 
 COMPANY_STATUSES = ("active", "suspended", "pending_deletion", "deleted")
-COMPANY_PLANS = ("free", "annual", "ten_year")
 MFA_POLICIES = ("optional", "admins", "all")
 BANK_HOLIDAY_REGIONS = ("england-and-wales", "scotland", "northern-ireland")
 REGIONS = ("uk", "us", "au")
@@ -133,7 +133,7 @@ class Company(Base, RecordMixin):
 
     # Account.
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
-    plan: Mapped[str] = mapped_column(String(10), nullable=False, server_default="free")
+    plan: Mapped[str] = mapped_column(String(20), nullable=False, server_default="free")
     subscription_status: Mapped[str | None] = mapped_column(String(30))
     subscription_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     subscription_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

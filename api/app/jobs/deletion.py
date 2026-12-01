@@ -2,7 +2,7 @@
 
 For each confirmed request whose 7 days have passed (and that nobody withdrew):
 
-1. stop billing: a live annual subscription is ended in Stripe (no deletion while it still bills);
+1. stop billing: a live renewing subscription is ended in Stripe (no deletion while it still bills);
 2. delete every stored object of the company (its files, reports and exports);
 3. in one transaction: delete every tenant row, delete the people who belonged to no other company,
    empty the company row down to a stub (id, status ``deleted``, payment ids), replace the audit
@@ -27,6 +27,7 @@ from app.core.logging import get_logger
 from app.db.purge import delete_company_rows
 from app.integrations.stripe import Stripe
 from app.modules.audit.service import AuditContext, record
+from app.modules.billing.plans import renews
 from app.modules.billing.service import ENDED
 from app.modules.companies.models import Company
 from app.modules.deletion.models import DeletionRequest
@@ -78,7 +79,7 @@ def due(now: datetime) -> Any:
 
 async def _stop_billing(stripe: Stripe, company: Company) -> None:
     subscription_id = company.stripe_subscription_id
-    if company.plan != "annual" or not subscription_id or company.subscription_status in ENDED:
+    if not renews(company.plan) or not subscription_id or company.subscription_status in ENDED:
         return
     live = await stripe.retrieve_subscription(subscription_id)
     if live.get("status") not in ENDED:

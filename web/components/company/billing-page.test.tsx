@@ -29,6 +29,9 @@ function billing(overrides: Partial<Billing>): Billing {
     payment_grace_ends_at: null,
     payments_enabled: true,
     plan: "free",
+    tier: "free",
+    renews: false,
+    simulated_checkout: false,
     started_at: null,
     subscription_status: null,
     support_email: "support@example.com",
@@ -110,14 +113,16 @@ describe("BillingPage plan step-up (T25.3)", () => {
     });
     const user = userEvent.setup();
     renderPage(billing({}));
-    await user.click(screen.getByRole("button", { name: "Choose 10 years" }));
+    await user.click(screen.getByRole("radio", { name: "3 years" }));
+    await user.click(screen.getByRole("radio", { name: "Pay once, renew myself" }));
+    await user.click(screen.getByRole("button", { name: "Choose Premium" }));
     await user.type(await screen.findByLabelText("Your password"), "a long passphrase here");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Try again later.")).toBeInTheDocument();
     expect(requests).toEqual([
-      ["/billing/checkout-session", { body: { plan: "ten_year" } }],
+      ["/billing/checkout-session", { body: { plan: "premium_3y_once" } }],
       ["/auth/step-up", { body: { password: "a long passphrase here" } }],
-      ["/billing/checkout-session", { body: { plan: "ten_year" } }],
+      ["/billing/checkout-session", { body: { plan: "premium_3y_once" } }],
     ]);
   });
 
@@ -136,7 +141,9 @@ describe("BillingPage plan step-up (T25.3)", () => {
     const user = userEvent.setup();
     renderPage(
       billing({
-        plan: "annual",
+        plan: "premium_1y",
+        renews: true,
+        tier: "premium",
         subscription_status: "active",
         started_at: "2026-10-01T10:00:00Z",
         ends_at: "2027-11-09T10:00:00Z",

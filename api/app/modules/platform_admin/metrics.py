@@ -23,13 +23,9 @@ from sqlalchemy import Select, func, select
 from app.db.session import GlobalSession  # noqa: TC001
 from app.modules.billing.entitlements import is_entitled
 from app.modules.billing.models import Subscription
+from app.modules.billing.plans import COMPANY_PLANS, PLAN_KEYS, PLANS
 from app.modules.companies.models import Company
 from app.modules.platform_admin.schemas import MetricsOut
-
-# plan.md L51: "Annual: £50 a year." Used only for the estimate above, in pence.
-ANNUAL_PRICE_PENCE = 5000
-PAID_PLANS = ("annual", "ten_year")
-PLANS = ("free", "annual", "ten_year")
 
 
 async def overview(db: GlobalSession, now: datetime | None = None) -> MetricsOut:
@@ -48,31 +44,25 @@ async def overview(db: GlobalSession, now: datetime | None = None) -> MetricsOut
         .where(Company.status == "active")
         .group_by(Company.plan)
     )
-    plans_active = dict.fromkeys(PLANS, 0)
+    plans_active = dict.fromkeys(COMPANY_PLANS, 0)
     for plan, count in by_plan.all():
         plans_active[str(plan)] = int(count)
 
-    annual = (
+    paid = (
         await db.execute(
-            select(Company).where(Company.status == "active", Company.plan == "annual")
+            select(Company).where(Company.status == "active", Company.plan.in_(PLAN_KEYS))
         )
     ).scalars()
-    annual_entitled = sum(
-        1 for company in annual if is_entitled(company, moment, include_comp=False)
-    )
-    ten_year = (
-        await db.execute(
-            select(Company).where(Company.status == "active", Company.plan == "ten_year")
-        )
-    ).scalars()
-    ten_year_entitled = sum(
-        1 for company in ten_year if is_entitled(company, moment, include_comp=False)
+    entitled = [c for c in paid if is_entitled(c, moment, include_comp=False)]
+    # Renewing plans only: a plan paid once is a single payment, not recurring revenue.
+    mrr_pence = round(
+        sum(PLANS[c.plan].pence / PLANS[c.plan].months for c in entitled if PLANS[c.plan].renews)
     )
 
     churn_30d = await _count(
         db,
         select(func.count(Company.id)).where(
-            Company.plan.in_(PAID_PLANS),
+            Company.plan.in_(PLAN_KEYS),
             Company.status != "deleted",
             Company.subscription_ends_at >= month,
             Company.subscription_ends_at <= moment,
@@ -88,9 +78,9 @@ async def overview(db: GlobalSession, now: datetime | None = None) -> MetricsOut
         signups_7d=signups_7d,
         companies_active=companies_active,
         plans_active=plans_active,
-        paid_entitled=annual_entitled + ten_year_entitled,
-        mrr_pence=round(annual_entitled * ANNUAL_PRICE_PENCE / 12),
-        arr_pence=annual_entitled * ANNUAL_PRICE_PENCE,
+        paid_entitled=len(entitled),
+        mrr_pence=mrr_pence,
+        arr_pence=mrr_pence * 12,
         churn_30d=churn_30d,
         refunds_30d=refunds_30d,
     )

@@ -67,8 +67,12 @@ _REQUIRED_WHEN_DEPLOYED: tuple[str, ...] = (
     "anthropic_api_key",
     "stripe_secret_key",
     "stripe_webhook_secret",
-    "stripe_price_annual",
-    "stripe_price_ten_year",
+    "stripe_price_basic_monthly",
+    "stripe_price_premium_monthly",
+    "stripe_price_premium_1y",
+    "stripe_price_premium_1y_once",
+    "stripe_price_premium_3y",
+    "stripe_price_premium_3y_once",
     "turnstile_secret_key",
 )
 
@@ -148,8 +152,14 @@ class Settings(BaseSettings):
     # --- Payments --------------------------------------------------------------------------------
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None
-    stripe_price_annual: str | None = None
-    stripe_price_ten_year: str | None = None
+    # One Stripe price per plan (app/modules/billing/plans.py). Renewing plans need a recurring
+    # price; the "_once" plans a one-time price for the whole term.
+    stripe_price_basic_monthly: str | None = None
+    stripe_price_premium_monthly: str | None = None
+    stripe_price_premium_1y: str | None = None
+    stripe_price_premium_1y_once: str | None = None
+    stripe_price_premium_3y: str | None = None
+    stripe_price_premium_3y_once: str | None = None
 
     # --- Other third parties ---------------------------------------------------------------------
     turnstile_secret_key: SecretStr | None = None
@@ -212,6 +222,14 @@ class Settings(BaseSettings):
                 raise ValueError(
                     f"APP_ENV={self.app_env.value} requires these variables: {', '.join(missing)}"
                 )
+            # Production takes real money only: a test key there would let anyone "buy" a plan with
+            # Stripe's test cards. Staging never takes real money.
+            stripe_key = self.stripe_secret_key.get_secret_value() if self.stripe_secret_key else ""
+            test_key = stripe_key.startswith(("sk_test_", "rk_test_"))
+            if self.app_env is AppEnv.PRODUCTION and test_key:
+                raise ValueError("APP_ENV=production refuses a Stripe TEST key (STRIPE_SECRET_KEY)")
+            if self.app_env is AppEnv.STAGING and not test_key:
+                raise ValueError("APP_ENV=staging needs a Stripe TEST key (STRIPE_SECRET_KEY)")
             # Keys that cannot encrypt must stop the boot, not the first employee record.
             from app.core.crypto import KeyRing
 

@@ -1,11 +1,18 @@
 /** What the shell needs to know about the signed-in person. T3.4 fills these from `/auth/me`. */
 
-export type PlanId = "free" | "annual" | "ten-year";
+import type { PlanKey } from "@/lib/plans";
 
+export type PlanId = "free" | PlanKey;
+
+/** The short name the shell shows: the tier, not the term. */
 export const PLAN_LABELS: Record<PlanId, string> = {
   free: "Free",
-  annual: "1 year",
-  "ten-year": "10 years",
+  basic_monthly: "Basic",
+  premium_monthly: "Premium",
+  premium_1y: "Premium",
+  premium_1y_once: "Premium",
+  premium_3y: "Premium",
+  premium_3y_once: "Premium",
 };
 
 export interface ShellCompany {

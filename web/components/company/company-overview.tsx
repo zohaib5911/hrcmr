@@ -37,7 +37,6 @@ import { LogoPicture } from "./logo-picture";
 type Overview = components["schemas"]["CompanyOverview"];
 type Options = components["schemas"]["CompanyOptions"];
 
-const PLAN = { free: "free", annual: "annual", ten_year: "ten-year" } as const;
 
 /** `/company` (plan 8.15): the company card, then grouped rows that lead to each part of its set-up. */
 export function CompanyOverview({
@@ -77,7 +76,7 @@ export function CompanyOverview({
                 {company.status === "active" ? "Active" : "Not active"}
               </StatusChip>
               <StatusChip tone={company.plan === "free" ? "neutral" : "info"}>
-                {PLAN_LABELS[PLAN[company.plan]]} plan
+                {PLAN_LABELS[company.plan]} plan
               </StatusChip>
             </div>
           </div>
@@ -203,7 +202,7 @@ export function CompanyOverview({
           />
           <GroupedRow
             title="Billing"
-            detail={`${PLAN_LABELS[PLAN[company.plan]]} plan`}
+            detail={`${PLAN_LABELS[company.plan]} plan`}
             icon={<Icon icon={CreditCard} />}
             href="/company/billing"
           />

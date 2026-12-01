@@ -26,6 +26,7 @@ from urllib.parse import urlencode
 import httpx
 
 from app.core.logging import get_logger
+from app.modules.billing.plans import PLANS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -41,7 +42,6 @@ TIMEOUT_SECONDS = 15.0
 ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 0.5  # times the attempt number
 SIGNATURE_TOLERANCE_SECONDS = 300  # Stripe's own default: older signed payloads are replays
-PLANS = ("annual", "ten_year")
 _OBJECT_ID = re.compile(r"[A-Za-z0-9_]{1,255}")
 
 
@@ -147,13 +147,19 @@ class Stripe:
         return cls(
             settings.stripe_secret_key,
             settings.stripe_webhook_secret,
-            {"annual": settings.stripe_price_annual, "ten_year": settings.stripe_price_ten_year},
+            {key: getattr(settings, plan.price_setting) for key, plan in PLANS.items()},
         )
 
     @property
     def enabled(self) -> bool:
         """Checkout can be offered: a key and a price for every plan."""
         return self._key is not None and all(self._prices.get(plan) for plan in PLANS)
+
+    def plan_for_price(self, price_id: str | None) -> str | None:
+        """Which plan a Stripe price belongs to: what was actually charged decides the plan."""
+        return next(
+            (plan for plan, price in self._prices.items() if price and price == price_id), None
+        )
 
     @property
     def webhooks_enabled(self) -> bool:
@@ -194,8 +200,8 @@ class Stripe:
         attempt_id: str | None = None,
         price_id: str | None = None,
     ) -> dict[str, Any]:
-        """Annual is a subscription; 10-year is a one-off payment. Both carry the company id and the
-        plan in metadata, so every later event names the company it belongs to."""
+        """A plan that renews is a subscription; a plan paid once is a single payment. Both carry
+        the company id and the plan in metadata, so every later event names its company."""
         tags = {"company_id": company_id, "plan": plan}
         if attempt_id is not None:
             tags["checkout_attempt_id"] = attempt_id
@@ -207,7 +213,7 @@ class Stripe:
             "cancel_url": cancel_url,
             "metadata": tags,
         }
-        if plan == "annual":
+        if PLANS[plan].renews:
             data |= {"mode": "subscription", "subscription_data": {"metadata": tags}}
         else:
             data |= {"mode": "payment", "payment_intent_data": {"metadata": tags}}

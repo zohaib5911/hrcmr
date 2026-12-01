@@ -28,41 +28,46 @@ def _company(**values: Any) -> Any:
     ("company", "entitled"),
     [
         (_company(), False),
-        (_company(plan="annual", subscription_status="active"), True),
+        (_company(plan="premium_1y", subscription_status="active"), True),
         # Annual follows Stripe's status, not our copy of the period end (renewal moves it on).
         (
             _company(
-                plan="annual",
+                plan="premium_1y",
                 subscription_status="active",
                 subscription_ends_at=NOW - timedelta(hours=1),
             ),
             True,
         ),
-        (_company(plan="annual", subscription_status="past_due"), True),
+        (_company(plan="premium_1y", subscription_status="past_due"), True),
         (
             _company(
-                plan="annual",
+                plan="premium_1y",
                 subscription_status="past_due",
                 payment_grace_ends_at=NOW + timedelta(seconds=1),
             ),
             True,
         ),
         (
-            _company(plan="annual", subscription_status="past_due", payment_grace_ends_at=NOW),
+            _company(plan="premium_1y", subscription_status="past_due", payment_grace_ends_at=NOW),
             False,
         ),
-        (_company(plan="annual", subscription_status="unpaid"), False),
-        (_company(plan="annual", subscription_status="canceled"), False),
+        (_company(plan="premium_1y", subscription_status="unpaid"), False),
+        (_company(plan="premium_1y", subscription_status="canceled"), False),
         (
             _company(
-                plan="ten_year",
+                plan="premium_3y_once",
                 subscription_status="active",
                 subscription_ends_at=NOW + timedelta(days=1),
             ),
             True,
         ),
-        (_company(plan="ten_year", subscription_status="active", subscription_ends_at=NOW), False),
-        (_company(plan="ten_year", subscription_status="refunded"), False),
+        (
+            _company(
+                plan="premium_3y_once", subscription_status="active", subscription_ends_at=NOW
+            ),
+            False,
+        ),
+        (_company(plan="premium_3y_once", subscription_status="refunded"), False),
     ],
 )
 def test_who_is_entitled(company: Any, entitled: bool) -> None:

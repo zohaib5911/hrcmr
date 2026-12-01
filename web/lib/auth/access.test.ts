@@ -65,7 +65,7 @@ describe("the shell session", () => {
       {
         company_id: "c2",
         company_name: "Old Co",
-        plan: "ten_year",
+        plan: "premium_3y_once",
         role: "employee",
         status: "suspended",
       },

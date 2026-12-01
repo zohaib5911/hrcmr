@@ -13,9 +13,9 @@ Subscriptions are read back from Stripe instead of taken from the event body. Ev
 of order; the live subscription is always the latest state.
 
 Disputes (chargebacks) name only the payment, so its company is found from the payment Stripe holds.
-Payments are never refunded, so a dispute the customer wins is a payment reversed: it ends a 10-year
-plan at once and ends an annual subscription at once. Opening a dispute, or one we win, changes
-nothing but is audited.
+Payments are never refunded, so a dispute the customer wins is a payment reversed: it ends a plan
+paid once at once and ends a renewing subscription at once. Opening a dispute, or one we win,
+changes nothing but is audited.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from app.core.logging import get_logger
 from app.modules.audit.service import AuditContext, record
 from app.modules.billing.entitlements import GRACE
 from app.modules.billing.models import CheckoutAttempt, PaymentRefund, StripeEvent, Subscription
+from app.modules.billing.plans import PLANS, Plan, is_one_off, renews
 from app.modules.companies.models import Company
 from app.modules.email.models import EmailOutbox
 from app.modules.email.outbox import PAYLOAD_CONTEXT
@@ -48,8 +49,7 @@ if TYPE_CHECKING:
 
 logger = get_logger("app.billing")
 
-TEN_YEARS = 10
-# Stripe statuses in which an annual plan is still the company's plan. ``past_due`` is a failed
+# Stripe statuses in which a renewing plan is still the company's plan. ``past_due`` is a failed
 # renewal still being retried; the grace period for it is T16.2's.
 LIVE_STATUSES = frozenset({"active", "trialing", "past_due"})
 HANDLED = frozenset(
@@ -80,6 +80,20 @@ def _plus_years(moment: datetime, years: int) -> datetime:
         return moment.replace(year=moment.year + years)
     except ValueError:  # 29 February in a year that has none
         return moment.replace(year=moment.year + years, day=28)
+
+
+def plus_term(moment: datetime, plan: Plan) -> datetime:
+    """The end of one term of the plan starting at ``moment``."""
+    if plan.years:
+        return _plus_years(moment, plan.years)
+    month = moment.month % 12 + 1
+    year = moment.year + (moment.month == 12)
+    for day in (moment.day, 30, 29, 28):  # 31 January -> the last day of February
+        try:
+            return moment.replace(year=year, month=month, day=day)
+        except ValueError:
+            continue
+    raise AssertionError("unreachable")
 
 
 def _id(value: Any) -> str | None:
@@ -216,7 +230,11 @@ async def _apply(
         if obj.get("mode") == "subscription" and _id(obj.get("subscription")):
             await _sync_subscription(db, stripe, company, str(_id(obj.get("subscription"))))
         elif obj.get("mode") == "payment" and _id(obj.get("payment_intent")):
-            await _ten_year_paid(db, company, str(_id(obj.get("payment_intent"))), event)
+            plan = str((obj.get("metadata") or {}).get("plan", ""))
+            if not is_one_off(plan):  # our own metadata names the plan; anything else is ignored
+                logger.warning("stripe_payment_unknown_plan", company_id=str(company.id))
+                return
+            await _one_off_paid(db, company, str(_id(obj.get("payment_intent"))), event, plan)
     elif kind in ("invoice.paid", "invoice.payment_failed"):
         subscription = _invoice_subscription(obj)
         if subscription:
@@ -276,22 +294,30 @@ async def _sync_subscription(
     end = _when(live.get("current_period_end") or item.get("current_period_end"))
     cancel_at = _when(live.get("cancel_at")) or (end if live.get("cancel_at_period_end") else None)
     status = str(live.get("status", "incomplete"))
+    # The price Stripe is charging decides the plan; our own metadata is the fallback.
+    plan = stripe.plan_for_price(_id(item.get("price"))) or str(
+        (live.get("metadata") or {}).get("plan", "")
+    )
+    if not renews(plan):
+        logger.warning("stripe_subscription_unknown_plan", company_id=str(company.id))
+        return
     row = await subscription_row(db, stripe_subscription_id=subscription_id)
     if row is None:
         row = Subscription(
             company_id=company.id,
-            plan="annual",
+            plan=plan,
             status=status,
             stripe_subscription_id=subscription_id,
         )
         db.add(row)
+    row.plan = plan
     row.status = status
     row.current_period_start = start
     row.current_period_end = end
     row.cancel_at = cancel_at
     await db.flush()
-    # A company on the 10-year plan, or on a newer subscription, keeps it.
-    if company.plan == "ten_year" and company.subscription_status in LIVE_STATUSES:
+    # A company on a plan paid once, or on a newer subscription, keeps it.
+    if is_one_off(company.plan) and company.subscription_status in LIVE_STATUSES:
         return
     if company.stripe_subscription_id not in (None, subscription_id) and (
         company.subscription_status in LIVE_STATUSES
@@ -304,7 +330,7 @@ async def _sync_subscription(
     if status in ("active", "trialing"):
         company.payment_grace_ends_at = None  # paid again: the grace period is over
     if status in LIVE_STATUSES:
-        company.plan = "annual"
+        company.plan = plan
         if started and company.subscription_started_at != started:
             company.subscription_started_at = started
     elif status in ("canceled", "incomplete_expired", "unpaid"):
@@ -312,9 +338,11 @@ async def _sync_subscription(
         company.subscription_ends_at = _when(live.get("ended_at")) or end
 
 
-async def _ten_year_paid(
-    db: GlobalSession, company: Company, payment_intent: str, event: dict[str, Any]
+async def _one_off_paid(
+    db: GlobalSession, company: Company, payment_intent: str, event: dict[str, Any], plan: str
 ) -> None:
+    """A plan paid once runs for its whole term. Paying again before it ends (renewing by hand)
+    adds the new term after the current end date, so no paid day is lost."""
     # An earlier-delivered refund is authoritative even when no purchase row existed yet.
     refund = await db.scalar(
         select(PaymentRefund).where(PaymentRefund.stripe_payment_intent_id == payment_intent)
@@ -322,12 +350,20 @@ async def _ten_year_paid(
     if refund is not None:
         return
     paid_at = _when(event.get("created")) or datetime.now(UTC)
-    ends = _plus_years(paid_at, TEN_YEARS)
+    start = paid_at
+    if (
+        is_one_off(company.plan)
+        and company.subscription_status == "active"
+        and company.subscription_ends_at is not None
+        and company.subscription_ends_at > paid_at
+    ):
+        start = company.subscription_ends_at
+    ends = _plus_years(start, PLANS[plan].years)
     row = await subscription_row(db, stripe_payment_intent_id=payment_intent)
     if row is None:
         row = Subscription(
             company_id=company.id,
-            plan="ten_year",
+            plan=plan,
             status="active",
             stripe_payment_intent_id=payment_intent,
             current_period_start=paid_at,
@@ -337,17 +373,18 @@ async def _ten_year_paid(
         await db.flush()
     if row.refunded_at is not None:
         return
-    company.plan = "ten_year"
+    if not (is_one_off(company.plan) and company.subscription_status == "active"):
+        company.subscription_started_at = row.current_period_start
+    company.plan = plan
     company.subscription_status = "active"
-    company.subscription_started_at = row.current_period_start
     company.subscription_ends_at = row.current_period_end
 
 
 async def _refunded(
     db: GlobalSession, company: Company, charge: dict[str, Any], event: dict[str, Any]
 ) -> bool:
-    """A full refund of a 10-year payment ends the plan now. An annual refund is recorded; the
-    subscription's cancellation (its own event) ends that plan."""
+    """A full refund of a payment for a plan paid once ends the plan now. A renewing plan's refund
+    is recorded; the subscription's cancellation (its own event) ends that plan."""
     if not charge.get("refunded"):
         return False  # a partial refund changes no plan
     refunded_at = _when(event.get("created")) or datetime.now(UTC)
@@ -372,9 +409,9 @@ async def _refunded(
     if row is None or row.refunded_at is not None:
         return False
     row.refunded_at = refunded_at
-    if row.plan == "ten_year":
+    if is_one_off(row.plan):
         row.status = "refunded"
-        if company.plan == "ten_year":
+        if is_one_off(company.plan):
             company.plan = "free"
             company.subscription_status = "refunded"
             company.subscription_ends_at = refunded_at
@@ -389,7 +426,7 @@ async def _dispute_lost(
     dispute: dict[str, Any],
     event: dict[str, Any],
 ) -> None:
-    """The customer's bank took the payment back. A 10-year plan ends now, and an annual
+    """The customer's bank took the payment back. A plan paid once ends now, and a renewing
     subscription is ended now (its own ``customer.subscription.deleted`` then changes nothing).
     The payment is remembered as reversed, so a late or replayed purchase cannot restore it."""
     lost_at = _when(event.get("created")) or datetime.now(UTC)
@@ -406,17 +443,17 @@ async def _dispute_lost(
             .on_conflict_do_nothing(index_elements=["stripe_payment_intent_id"])
         )
         row = await subscription_row(db, stripe_payment_intent_id=payment_intent)
-    if row is not None and row.plan == "ten_year":
+    if row is not None and is_one_off(row.plan):
         row.refunded_at = row.refunded_at or lost_at
         row.status = DISPUTED
-        if company.plan == "ten_year" and company.subscription_status == "active":
+        if is_one_off(company.plan) and company.subscription_status == "active":
             company.plan = "free"
             company.subscription_status = DISPUTED
             company.subscription_ends_at = lost_at
         await db.flush()
         return
     subscription_id = company.stripe_subscription_id
-    if company.plan != "annual" or not subscription_id:
+    if not renews(company.plan) or not subscription_id:
         return  # an old payment of a plan that has already ended
     live = await stripe.retrieve_subscription(subscription_id)
     if live.get("status") not in ENDED:
@@ -429,7 +466,7 @@ async def _start_grace(
 ) -> None:
     """The first failed renewal starts 7 days of grace and tells the company admins. Stripe's
     later retries that fail again do not move the date or send more mail."""
-    if company.plan != "annual" or company.subscription_status != "past_due":
+    if not renews(company.plan) or company.subscription_status != "past_due":
         return  # the retry already went through, or this is not the company's plan
     if company.payment_grace_ends_at is not None:
         return
@@ -500,10 +537,10 @@ async def cancel_plan(
     *,
     now: datetime,
 ) -> Cancellation:
-    """Plan 8.16. Cancelling an annual plan stops its renewal: access continues to the end of the
-    paid term and nothing is refunded. A 10-year plan is a one-off purchase that never renews, so
-    there is nothing to cancel. Cancelling never asks Stripe for a refund."""
-    if company.plan != "annual" or not company.stripe_subscription_id:
+    """Plan 8.16. Cancelling a renewing plan stops its renewal: access continues to the end of the
+    paid term and nothing is refunded. A plan paid once never renews, so there is nothing to
+    cancel. Cancelling never asks Stripe for a refund."""
+    if not renews(company.plan) or not company.stripe_subscription_id:
         raise CancelError(
             "NOTHING_TO_CANCEL",
             "This plan does not renew, so there is nothing to cancel. It ends on its end date.",

@@ -10,6 +10,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import type { components } from "@/lib/api/client";
 import { attempt, type Problem } from "@/lib/auth/request";
 import { formatUk } from "@/lib/ui/dates";
+import { PLAN_INFO, planLabel, type PlanKey } from "@/lib/plans";
 
 type Row = components["schemas"]["SubscriptionRow"];
 
@@ -71,8 +72,11 @@ export function SubscriptionsAdmin() {
           }}
         >
           <option value="">All plans</option>
-          <option value="annual">Annual</option>
-          <option value="ten_year">10-year</option>
+          {(Object.keys(PLAN_INFO) as PlanKey[]).map((key) => (
+            <option key={key} value={key}>
+              {planLabel(key)}
+            </option>
+          ))}
         </Select>
         <Select
           label="Refunded"
@@ -106,8 +110,7 @@ export function SubscriptionsAdmin() {
               <span className="text-callout min-w-0 break-words">
                 {row.company_name}
                 <span className="text-footnote text-label-secondary block">
-                  {row.plan === "ten_year" ? "10-year" : "Annual"} · started{" "}
-                  {formatUk(row.created_at.slice(0, 10))}
+                  {planLabel(row.plan)} · started {formatUk(row.created_at.slice(0, 10))}
                   {row.current_period_end
                     ? ` · renews ${formatUk(row.current_period_end.slice(0, 10))}`
                     : ""}
