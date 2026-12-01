@@ -64,7 +64,7 @@ def set_session_cookie(
         token,
         expires=expires_at,
         path="/",
-        domain=f".{settings.domain}" if deployed else None,
+        domain=settings.cookie_domain,
         secure=deployed,
         httponly=True,
         samesite="lax",
@@ -78,7 +78,7 @@ def clear_session_cookie(
     response.delete_cookie(
         name or settings.session_cookie_name,
         path="/",
-        domain=f".{settings.domain}" if deployed else None,
+        domain=settings.cookie_domain,
         secure=deployed,
         httponly=True,
         samesite="lax",

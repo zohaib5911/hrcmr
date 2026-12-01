@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +11,7 @@ import { RadioCards } from "@/components/ui/radio-cards";
 import { Stepper } from "@/components/ui/stepper";
 import { TextField } from "@/components/ui/text-field";
 import type { components } from "@/lib/api/client";
+import { destinationAfterSignIn } from "@/lib/auth/next-step";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { attempt, type Problem } from "@/lib/auth/request";
 
@@ -18,6 +20,7 @@ import { PasswordField } from "./password-field";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./turnstile";
 
 type Region = components["schemas"]["SignupRequest"]["bank_holiday_region"] & string;
+type SignupAnswer = components["schemas"]["Accepted"] | components["schemas"]["LoginResponse"];
 
 const REGIONS: readonly { value: Region; title: string; description: string }[] = [
   {
@@ -53,8 +56,12 @@ function useCountdown(seconds: number) {
   return { left, restart: () => setLeft(seconds) };
 }
 
-/** Creating a company and its first administrator, in two steps, then waiting for the e-mail link. */
+/**
+ * Creating a company and its first administrator, in two steps. With e-mail set up, the person then
+ * confirms their address from the link; without it, the API signs them straight in.
+ */
 export function SetupWizard() {
+  const router = useRouter();
   const [step, setStep] = useState<0 | 1>(0);
   const [companyName, setCompanyName] = useState("");
   const [region, setRegion] = useState<Region>("england-and-wales");
@@ -118,11 +125,17 @@ export function SetupWizard() {
         },
       }),
     );
-    setBusy(false);
     if (outcome.ok) {
+      const answer = outcome.data as SignupAnswer;
+      if ("me" in answer) {
+        router.push(destinationAfterSignIn(answer));
+        return;
+      }
+      setBusy(false);
       setSentTo(email.trim());
       return;
     }
+    setBusy(false);
     const { field, message } = outcome.problem;
     setToken(null);
     setChallenge((count) => count + 1);

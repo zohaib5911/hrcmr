@@ -153,9 +153,13 @@ def _slug(name: str) -> str:
 
 async def sign_up(
     db: GlobalSession, auth: AuthContainer, request: SignupRequest, *, ip: str | None
-) -> None:
+) -> User | None:
     """Create a company and its first Company Admin, on the free plan, and send the verification
-    e-mail. The caller gets the same answer if the address already has an account."""
+    e-mail. The caller gets the same answer if the address already has an account.
+
+    With no e-mail service (``email_delivery_enabled`` false, local only) nothing could arrive, so
+    the address is taken as confirmed and the new user is returned for the caller to sign in; an
+    address that already has an account is then refused openly, as no e-mail can say so."""
     limit_name, limit, window = SIGNUP_PER_IP
     result = await RateLimiter(auth.redis).hit(
         limit_name, ip or "unknown", limit=limit, window_seconds=window
@@ -177,6 +181,14 @@ async def sign_up(
 
     email = str(request.email).strip().lower()
     existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    mail_on = auth.settings.email_delivery_enabled
+    if existing is not None and not mail_on:
+        raise AppError(
+            "ACCOUNT_EXISTS",
+            "An account with this email address already exists. Sign in instead.",
+            status_code=409,
+            field="email",
+        )
     if existing is not None:
         await auth.mailer.send_template(
             to=email,
@@ -187,7 +199,7 @@ async def sign_up(
                 "reset_link": f"{auth.settings.web_origin}/forgot-password",
             },
         )
-        return
+        return None
 
     terms = await current_terms(db)
     company = Company(
@@ -201,19 +213,26 @@ async def sign_up(
         first_name=request.first_name.strip(),
         last_name=request.last_name.strip(),
         password_hash=password_hash,
+        email_verified_at=None if mail_on else now(),
     )
     db.add_all([company, user])
     try:
         await db.flush()
     except IntegrityError:  # a slug collision or a sign-up racing this one: treat as "exists"
         await db.rollback()
-        return
+        if not mail_on:
+            raise AppError(
+                "ACCOUNT_EXISTS",
+                "That account could not be created. Try a different company name or sign in.",
+                status_code=409,
+            ) from None
+        return None
     await db.scope_to_company(company.id)
     await seed_types(db, company.id)
     await seed_levels(db, company.id)
     db.add(Membership(user_id=user.id, company_id=company.id, role="company_admin"))
     db.add(TermsAcceptance(user_id=user.id, version=terms.version, ip=ip))
-    token = await issue_email_token(db, user.id, "verify", VERIFY_TTL)
+    token = await issue_email_token(db, user.id, "verify", VERIFY_TTL) if mail_on else None
     await record(
         db,
         AuditContext(company_id=company.id, actor_user_id=user.id, ip=ip),
@@ -224,6 +243,8 @@ async def sign_up(
     )
     await security_event(db, "auth.signup", user_id=user.id, company_id=company.id, ip=ip)
     await db.commit()
+    if token is None:
+        return user
     await auth.mailer.send_template(
         to=email,
         template="verify_email",
@@ -232,11 +253,23 @@ async def sign_up(
             "link": link(auth, "/verify-email", token),
         },
     )
+    return None
+
+
+def require_email_delivery(auth: AuthContainer) -> None:
+    """Refuse, openly, a step that only works by e-mail when no e-mail service is set up yet."""
+    if not auth.settings.email_delivery_enabled:
+        raise AppError(
+            "EMAIL_UNAVAILABLE",
+            "Email is not switched on yet, so we cannot send this. Contact support for help.",
+            status_code=503,
+        )
 
 
 async def resend_verification(
     db: GlobalSession, auth: AuthContainer, email: str, *, ip: str | None
 ) -> None:
+    require_email_delivery(auth)
     email = email.strip().lower()
     _, limit, window = PASSWORD_RESET_PER_EMAIL
     result = await RateLimiter(auth.redis).hit(
@@ -268,6 +301,7 @@ async def forgot_password(
     *,
     ip: str | None,
 ) -> None:
+    require_email_delivery(auth)
     email = email.strip().lower()
     await check_turnstile(auth, turnstile_token, ip)
     name, limit, window = PASSWORD_RESET_PER_EMAIL

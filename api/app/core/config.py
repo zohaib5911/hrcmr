@@ -12,6 +12,7 @@ Rules enforced here:
 
 from __future__ import annotations
 
+import ipaddress
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -36,6 +37,14 @@ class AppEnv(StrEnum):
     @property
     def is_deployed(self) -> bool:
         return self in (AppEnv.STAGING, AppEnv.PRODUCTION)
+
+
+def _is_ip(value: str) -> bool:
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _normalise_origin(value: str) -> str:
@@ -142,6 +151,9 @@ class Settings(BaseSettings):
     # Local development only: with no Resend key but an SMTP host (Mailpit), mail goes there.
     smtp_host: str | None = None
     smtp_port: Annotated[int, Field(ge=1, le=65535)] = 1025
+    # Leave unset: e-mail counts as working with a Resend key or an SMTP host (and in the test
+    # suite, whose mailer is a recorder). Set it only to force one behaviour in a test.
+    email_delivery: bool | None = None
 
     # --- AI --------------------------------------------------------------------------------------
     anthropic_api_key: SecretStr | None = None
@@ -235,6 +247,30 @@ class Settings(BaseSettings):
 
             KeyRing.from_settings(self)
         return self
+
+    @property
+    def cookie_domain(self) -> str | None:
+        """Cookies are shared with the admin host (``admin.DOMAIN``) by naming the parent domain.
+        Deployed: always. Local: only when DOMAIN is a real host name (a LAN preview such as
+        ``192-168-1-29.sslip.io``); ``localhost`` and bare IP addresses keep host-only cookies."""
+        if self.app_env.is_deployed:
+            return f".{self.domain}"
+        name = self.domain.strip(".").lower()
+        local_name = name == "localhost" or name.endswith(".localhost") or "." not in name
+        if self.app_env is AppEnv.LOCAL and not local_name and not _is_ip(name):
+            return f".{name}"
+        return None
+
+    @property
+    def email_delivery_enabled(self) -> bool:
+        """Can we actually send e-mail? Without Resend (or Mailpit locally) nothing would arrive,
+        so sign-up signs the person straight in and screens never claim an e-mail was sent.
+        Staging and production refuse to start without a Resend key, so this is local only."""
+        if self.email_delivery is not None:
+            return self.email_delivery
+        if self.app_env is AppEnv.TEST:
+            return True
+        return self.resend_api_key is not None or bool(self.smtp_host)
 
     @property
     def docs_enabled(self) -> bool:

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { Alert } from "@/components/ui/alert";
@@ -12,7 +12,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { PlanPicker } from "@/components/marketing/plan-picker";
-import { attempt, type Problem } from "@/lib/auth/request";
+import { attempt, baseUrl, type Problem } from "@/lib/auth/request";
 import type { components } from "@/lib/api/client";
 import { isPlanKey, money, PLAN_INFO, type PlanKey } from "@/lib/plans";
 
@@ -97,7 +97,25 @@ export function BillingPage({
   const [pendingPlanAction, setPendingPlanAction] = useState<Plan | "cancel" | null>(null);
   const [exportPassword, setExportPassword] = useState("");
   const [exportStepUpProblem, setExportStepUpProblem] = useState<Problem | null>(null);
+  const [latestExport, setLatestExport] = useState<DataExport | null>(null);
   const moment = new Date(now);
+  const preparing = latestExport?.status === "queued";
+
+  // The newest export, and its progress while it is being prepared: the download appears here.
+  useEffect(() => {
+    if (!billing) return;
+    let active = true;
+    const load = () =>
+      void attempt((api) => api.GET("/companies/me/export")).then((outcome) => {
+        if (active && outcome.ok) setLatestExport(outcome.data ?? null);
+      });
+    if (!preparing) load();
+    const timer = preparing ? window.setInterval(load, 5000) : undefined;
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [billing, preparing]);
 
   if (!billing) {
     return (
@@ -158,11 +176,8 @@ export function BillingPage({
     const outcome = await attempt((api) => api.POST("/companies/me/export"));
     setExportBusy(false);
     if (outcome.ok) {
-      setExportNote({
-        tone: "success",
-        title: "Export requested",
-        text: "We are preparing your export. We will e-mail you a link.",
-      });
+      setExportNote(null);
+      setLatestExport(outcome.data);
       return;
     }
     if (outcome.problem.code === "STEP_UP_REQUIRED") {
@@ -391,13 +406,18 @@ export function BillingPage({
         <CardHeader
           title="Export all your data"
           headingLevel={2}
-          description="A zip of every record and document the company holds. We e-mail you a link, which works for 7 days."
+          description="A zip of every record and document the company holds, ready to download here for 7 days."
           actions={
             <Button variant="gray" disabled={exportBusy} onClick={() => void requestExport()}>
               Request an export
             </Button>
           }
         />
+        {latestExport && !exportNote ? (
+          <CardBody>
+            <ExportProgress export={latestExport} />
+          </CardBody>
+        ) : null}
         {exportNote ? (
           <CardBody>
             <Alert tone={exportNote.tone} title={exportNote.title}>
@@ -441,4 +461,38 @@ export function BillingPage({
       ) : null}
     </div>
   );
+}
+
+type DataExport = components["schemas"]["ExportOut"];
+
+/** Where the newest export stands, with its download once it is ready. */
+function ExportProgress({ export: item }: { export: DataExport }) {
+  if (item.status === "queued") {
+    return (
+      <Alert tone="info" title="Preparing your export">
+        This usually takes a few minutes. You can leave this page: the download appears here when it
+        is ready.
+      </Alert>
+    );
+  }
+  if (item.status === "ready") {
+    return (
+      <Alert tone="success" title="Your export is ready">
+        <p>Download it by {onDay(item.expires_at)}.</p>
+        <Button asChild variant="gray" className="mt-3">
+          <a href={`${baseUrl()}/companies/me/exports/${item.id}/download`} rel="noreferrer">
+            Download the zip
+          </a>
+        </Button>
+      </Alert>
+    );
+  }
+  if (item.status === "failed") {
+    return (
+      <Alert tone="danger" title="The export did not finish">
+        Request a new one. If it fails again, contact support.
+      </Alert>
+    );
+  }
+  return null;
 }
