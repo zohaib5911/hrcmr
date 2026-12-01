@@ -36,6 +36,11 @@ overrides:
 # picomatch is reached only through @sentry/nextjs > @rollup/plugin-commonjs, a build-time plugin
 # that matches this project's own file globs, never request input. Remove once a patched picomatch
 # exists (Dependabot will raise it).
+# FIX-audit (owner-approved 2026-12-02): GHSA-ghv9-86vm-4v8m is a Windows-only command injection in
+# cross-spawn, reached only through eslint (a development tool; CI and servers run Linux). Its fix,
+# 7.1.0, is younger than the 14-day wait above. Remove it after 2026-12-12 and override cross-spawn
+# to 7.1.0.
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
+    - GHSA-ghv9-86vm-4v8m
