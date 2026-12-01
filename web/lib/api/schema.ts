@@ -854,7 +854,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a company and its first admin */
+        /**
+         * Create a company and its first admin
+         * @description 202 and an e-mail to confirm the address; or, while no e-mail service is set up, 200 and
+         *     the new admin is signed straight in (no screen claims an e-mail that was never sent).
+         */
         post: operations["auth_signup"];
         delete?: never;
         options?: never;
@@ -6157,6 +6161,11 @@ export interface components {
              * @description While invited: when the link ends.
              */
             invite_expires_at: string | null;
+            /**
+             * Invite Link
+             * @description Only right after inviting while no e-mail service is set up: pass it on.
+             */
+            invite_link?: string | null;
             /** Is You */
             is_you: boolean;
             /** Last Login At */
@@ -16280,13 +16289,22 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Signed in: e-mail is not set up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
             /** @description Successful Response */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Accepted"];
+                    "application/json": components["schemas"]["Accepted"] | components["schemas"]["LoginResponse"];
                 };
             };
             /** @description The request could not be completed. `error.code` says why. */

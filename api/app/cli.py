@@ -14,6 +14,9 @@ load-places    Load a saved ONS Index of Place Names CSV (FILE --version LABEL) 
                geocoding; later register imports reuse it. See docs/runbooks/register-places.md.
 load-companies Load a Companies House monthly bulk CSV (FILE --version LABEL). Matching needs
                REGISTER_BULK_MATCH_ENABLED=true. See docs/runbooks/register-companies.md.
+platform-admin Make an existing, confirmed account one of our own staff (EMAIL --level owner or
+               support). How the first admin is made; later ones are made the same way. They
+               set up two-step sign-in at their next admin sign-in (it is always required).
 """
 
 from __future__ import annotations
@@ -207,6 +210,39 @@ async def _load_places(content: bytes, source: str, version: str) -> int:
     return 0
 
 
+async def _platform_admin(email: str, level: str) -> int:
+    from sqlalchemy import select, text
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.modules.identity.models import User
+
+    settings = get_settings()
+    if settings.database_url_owner is None:
+        raise SystemExit("DATABASE_URL_OWNER is not set. Only the owner grants platform access.")
+    engine = create_async_engine(settings.database_url_owner.get_secret_value())
+    try:
+        async with AsyncSession(engine) as db:
+            user = (
+                await db.execute(select(User).where(User.email == email.strip().lower()))
+            ).scalar_one_or_none()
+            if user is None or not user.is_active:
+                raise SystemExit("No active account has that e-mail address. Sign up first.")
+            if user.email_verified_at is None and settings.email_delivery_enabled:
+                raise SystemExit("Confirm that account's e-mail address first.")
+            await db.execute(
+                text(
+                    "insert into platform_admins (user_id, level) values (:u, :l) "
+                    "on conflict (user_id) do update set level = excluded.level"
+                ),
+                {"u": user.id, "l": level},
+            )
+            await db.commit()
+    finally:
+        await engine.dispose()
+    print(f"That account is now a platform admin ({level}).")  # noqa: T201
+    return 0
+
+
 async def _load_companies(path: Path, version: str) -> int:
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -280,10 +316,15 @@ def main(argv: list[str] | None = None) -> int:
             "seed-perf",
             "load-places",
             "load-companies",
+            "platform-admin",
         ],
     )
     parser.add_argument(
         "file", nargs="?", type=Path, help="load-places/load-companies: saved bulk CSV"
+    )
+    parser.add_argument("--email", help="platform-admin: the account's e-mail address")
+    parser.add_argument(
+        "--level", choices=["owner", "support"], help="platform-admin: owner or support"
     )
     parser.add_argument("--version", help="load-places/load-companies: dataset edition")
     parser.add_argument(
@@ -318,6 +359,10 @@ def main(argv: list[str] | None = None) -> int:
         if not args.file.is_file():
             raise SystemExit(f"{args.file} is not a file. Download the ONS file first.")
         return asyncio.run(_load_places(args.file.read_bytes(), args.file.name, args.version))
+    if args.command == "platform-admin":
+        if not args.email or not args.level:
+            parser.error("platform-admin needs --email and --level (owner or support)")
+        return asyncio.run(_platform_admin(args.email, args.level))
     if args.command == "email-samples":
         return asyncio.run(_email_samples())
     if args.command == "seed-perf":

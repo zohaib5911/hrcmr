@@ -158,7 +158,11 @@ async def _target(access: Access, membership_id: uuid.UUID) -> tuple[Membership,
 
 async def _send_invite(
     access: Access, db: GlobalDb, auth: Auth, invitation: Invitation, token: str
-) -> None:
+) -> str | None:
+    """E-mails the invitation. With no e-mail service yet, returns the link for the inviter to
+    pass on themselves, so the screen never says an e-mail went out when none could."""
+    if not auth.settings.email_delivery_enabled:
+        return link(auth, "/accept-invite", token)
     company = (
         await db.execute(select(Company.name).where(Company.id == access.company_id))
     ).scalar_one()
@@ -173,6 +177,7 @@ async def _send_invite(
             "link": link(auth, "/accept-invite", token),
         },
     )
+    return None
 
 
 async def _pending(db: GlobalDb, company_id: uuid.UUID, **where: object) -> Invitation | None:
@@ -227,8 +232,8 @@ async def invite_user(body: InviteIn, access: Invites, db: GlobalDb, auth: Auth)
         after={"email": email, "role": body.role},
     )
     await db.commit()
-    await _send_invite(access, db, auth, invitation, token)
-    return _invited(invitation)
+    invite_link = await _send_invite(access, db, auth, invitation, token)
+    return _invited(invitation).model_copy(update={"invite_link": invite_link})
 
 
 @router.post("/users/invitations/{invitation_id}/resend", response_model=AccessUser)
@@ -252,8 +257,8 @@ async def resend_invitation(
         after={"email": str(invitation.email)},
     )
     await db.commit()
-    await _send_invite(access, db, auth, invitation, token)
-    return _invited(invitation)
+    invite_link = await _send_invite(access, db, auth, invitation, token)
+    return _invited(invitation).model_copy(update={"invite_link": invite_link})
 
 
 @router.delete("/users/invitations/{invitation_id}", status_code=204)

@@ -114,10 +114,26 @@ async def _login_response(
 # --- account -------------------------------------------------------------------------------
 
 
-@router.post("/signup", status_code=202, summary="Create a company and its first admin")
-async def signup(body: SignupRequest, request: Request, db: GlobalDb, auth: Auth) -> Accepted:
-    await accounts.sign_up(db, auth, body, ip=client_ip(request))
-    return Accepted()
+@router.post(
+    "/signup",
+    status_code=202,
+    summary="Create a company and its first admin",
+    responses={200: {"model": LoginResponse, "description": "Signed in: e-mail is not set up."}},
+)
+async def signup(
+    body: SignupRequest, request: Request, response: Response, db: GlobalDb, auth: Auth
+) -> Accepted | LoginResponse:
+    """202 and an e-mail to confirm the address; or, while no e-mail service is set up, 200 and
+    the new admin is signed straight in (no screen claims an e-mail that was never sent)."""
+    user = await accounts.sign_up(db, auth, body, ip=client_ip(request))
+    if user is None:
+        return Accepted()
+    outcome = await auth.auth.open_session(
+        db, user, ip=client_ip(request), user_agent=user_agent(request)
+    )
+    await db.commit()
+    response.status_code = 200
+    return await _login_response(db, auth, response, outcome)
 
 
 @router.post("/verify-email", summary="Confirm an e-mail address and sign in")
@@ -165,6 +181,11 @@ async def login(
         )
         await db.commit()  # keep the failure count and any lock
         raise
+    if not auth.settings.email_delivery_enabled:
+        # No e-mail service yet: a confirmation link could never arrive, so signing in confirms.
+        user = await db.get(User, uuid.UUID(outcome.session.user_id))
+        if user is not None and user.email_verified_at is None:
+            user.email_verified_at = utcnow()
     if not outcome.mfa_challenge:
         await security_event(
             db,
