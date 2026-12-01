@@ -126,6 +126,9 @@ async def test_export_holds_only_the_requesters_company_and_no_secrets(
     ready = (await admin.get(f"{API}/companies/me/exports/{export['id']}")).json()
     assert ready["status"] == "ready"
     assert ready["expires_at"] is not None
+    latest = (await admin.get(f"{API}/companies/me/export")).json()
+    assert (latest["id"], latest["status"]) == (export["id"], "ready")
+    assert (await other.get(f"{API}/companies/me/export")).json() is None
 
     storage = rig["app"].state.files.storage
     key = await _scalar(

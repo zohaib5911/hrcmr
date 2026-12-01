@@ -37,7 +37,6 @@ import { LogoPicture } from "./logo-picture";
 type Overview = components["schemas"]["CompanyOverview"];
 type Options = components["schemas"]["CompanyOptions"];
 
-
 /** `/company` (plan 8.15): the company card, then grouped rows that lead to each part of its set-up. */
 export function CompanyOverview({
   overview,

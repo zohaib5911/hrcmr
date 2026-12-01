@@ -249,7 +249,7 @@ def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None
             settings.support_session_cookie_name,
         ),
         secure=settings.app_env.is_deployed,
-        cookie_domain=f".{settings.domain}" if settings.app_env.is_deployed else None,
+        cookie_domain=settings.cookie_domain,
     )
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestContextMiddleware)

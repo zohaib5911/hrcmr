@@ -1,13 +1,15 @@
 /**
- * Takes the product screenshots shown on the public Features page (plan 5.9, T18.1): the signed-in
- * app with a few demo people, in light and dark, at 1280 x 800, into web/public/marketing/.
+ * Takes the product screenshots shown on the public Features page (plan 5.9, T18.1) and the home
+ * page's hero dashboard (WebP): the signed-in app with a few demo people, in light and dark, at
+ * 1280 x 800, into web/public/marketing/.
  * Run only when asked, then commit the images:
  *
  *   SCREENSHOTS=1 pnpm exec playwright test marketing-screenshots --project=production
  */
+import { createRequire } from "node:module";
 import path from "node:path";
 
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { API, csrfHeaders } from "../support/accounts";
 import { settled } from "../support/settle";
@@ -65,5 +67,30 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.screenshot({ path: path.join(OUT, `${shot.name}-${colorScheme}.png`) });
       });
     }
+  });
+}
+
+// The home page hero (hero-shot.tsx): the dashboard, saved as WebP to keep the first load small.
+const load = createRequire(__filename);
+const sharp = load(load.resolve("sharp", { paths: [load.resolve("next/package.json")] }));
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`hero ${colorScheme}`, () => {
+    test.use({ colorScheme, viewport: { width: 1280, height: 800 } });
+    test("dashboard", async ({ page, request }) => {
+      // The test company's name carries a unique number; the picture shows a plain one.
+      await request.patch(`${API}/company`, {
+        headers: await csrfHeaders(request),
+        data: { name: "Harbourside Care" },
+      });
+      const loaded = page.waitForResponse((r) => r.url().endsWith("/api/v1/dashboard"));
+      await page.goto("/dashboard");
+      await loaded;
+      await expect(page.getByText("Loading your day")).toHaveCount(0);
+      await settled(page);
+      await sharp(await page.screenshot())
+        .webp({ quality: 82 })
+        .toFile(path.join(OUT, `dashboard-${colorScheme}.webp`));
+    });
   });
 }

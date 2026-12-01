@@ -24,7 +24,7 @@ async function square(size, destination, fraction = 1, white = false, small = fa
     .toFile(path.join(root, destination));
 }
 await square(512, "app/icon.png");
-await square(32, "app/icon1.png", 1, false, true);
+await square(32, "app/icon1.png");
 await square(180, "app/apple-icon.png", 0.76, true);
 for (const size of [192, 512]) {
   await square(size, `public/brand/clock-${size}.png`);

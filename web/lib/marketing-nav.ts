@@ -53,7 +53,6 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     title: "Company",
     links: [
       { label: "About", href: to("/about") },
-      { label: "Careers", href: to("/careers") },
       { label: "Contact", href: to("/contact") },
       { label: "Accessibility", href: to("/accessibility") },
     ],
@@ -65,12 +64,6 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
       { label: "Privacy", href: to("/legal/privacy") },
       { label: "Cookies", href: to("/legal/cookies") },
       { label: "Data processing agreement", href: to("/legal/dpa") },
-      { label: "Subprocessors", href: to("/legal/subprocessors") },
-      { label: "AI policy", href: to("/legal/ai-policy") },
-      { label: "Complaints", href: to("/legal/complaints") },
-      { label: "Cancellation terms", href: to("/legal/cancellation") },
-      { label: "Resources disclaimer", href: to("/legal/resources-disclaimer") },
-      { label: "Register terms", href: to("/legal/register-terms") },
     ],
   },
 ];

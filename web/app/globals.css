@@ -37,7 +37,7 @@
   color-scheme: light;
 
   /* Surfaces */
-  --bg: #f5f5f7;
+  --bg: #f5f4fa;
   --avatar-accent: #e0dbf5;
   --avatar-success: #e3dbf5;
   --avatar-warning: #e6dbf5;
@@ -45,17 +45,17 @@
   --avatar-info: #eddbf5;
   --avatar-neutral: #f0dbf5;
   --bg-elevated: #ffffff;
-  --bg-grouped: #f2f2f7;
-  --fill-secondary: rgba(120, 120, 128, 0.12);
-  --separator: rgba(60, 60, 67, 0.18);
+  --bg-grouped: #f6f5fb;
+  --fill-secondary: rgba(108, 100, 150, 0.12);
+  --separator: rgba(76, 70, 120, 0.18);
   --scrim: rgba(0, 0, 0, 0.4);
   --knob: #ffffff;
 
   /* Text */
-  --label: #1d1d1f;
-  --label-secondary: #6e6e73;
-  --label-tertiary: #86868b;
-  --placeholder: #636366;
+  --label: #16141f;
+  --label-secondary: #5e5a70;
+  --label-tertiary: #726e86;
+  --placeholder: #5e5a70;
 
   /* Accent. Only these three may be overridden by brand.config.ts (lib/design/brand-style.ts). */
   --accent: #0071e3;
@@ -83,8 +83,8 @@
   --info-tint: color-mix(in srgb, var(--info-fill) 12%, transparent);
 
   /* Materials */
-  --sidebar-material: rgba(246, 246, 248, 0.72);
-  --sidebar-material-solid: #f6f6f8;
+  --sidebar-material: rgba(245, 244, 250, 0.72);
+  --sidebar-material-solid: #f5f4fa;
 
   /* Glass (U6.1.1): the elevated surface at three strengths, a light inner edge, a top highlight
      and a soft wide shadow. The backdrop tint is the colour the ambient backdrop is drawn with. */
@@ -93,13 +93,13 @@
   --glass-thick: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
   --glass-stroke: rgba(255, 255, 255, 0.6);
   --glass-highlight: rgba(255, 255, 255, 0.8);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --glass-shadow: 0 12px 40px rgba(31, 22, 77, 0.1), 0 1px 2px rgba(31, 22, 77, 0.05);
   --backdrop-tint: color-mix(in srgb, var(--accent) 8%, transparent);
 
   /* Elevation */
-  --e1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.02);
-  --e2: 0 4px 12px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
-  --e3: 0 20px 50px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06);
+  --e1: 0 1px 2px rgba(31, 22, 77, 0.06), 0 0 0 1px rgba(31, 22, 77, 0.04);
+  --e2: 0 6px 16px rgba(31, 22, 77, 0.08), 0 1px 3px rgba(31, 22, 77, 0.06);
+  --e3: 0 24px 60px rgba(31, 22, 77, 0.16), 0 6px 16px rgba(31, 22, 77, 0.08);
 }
 
 /* ---- Dark, from the system setting -------------------------------------------------------------- */
@@ -107,23 +107,23 @@
   :root:not([data-theme]) {
     color-scheme: dark;
 
-    --bg: #000000;
+    --bg: #0c0b14;
     --avatar-accent: #241957;
     --avatar-success: #2c1957;
     --avatar-warning: #341957;
     --avatar-danger: #3c1957;
     --avatar-info: #441957;
     --avatar-neutral: #4d1957;
-    --bg-elevated: #1c1c1e;
-    --bg-grouped: #000000;
-    --fill-secondary: rgba(120, 120, 128, 0.24);
-    --separator: rgba(84, 84, 88, 0.6);
+    --bg-elevated: #17151f;
+    --bg-grouped: #0c0b14;
+    --fill-secondary: rgba(140, 130, 190, 0.18);
+    --separator: rgba(150, 140, 210, 0.24);
     --scrim: rgba(0, 0, 0, 0.6);
     --knob: #ffffff;
 
-    --label: #f5f5f7;
-    --label-secondary: #a1a1a6;
-    --label-tertiary: #6e6e73;
+    --label: #f3f2f8;
+    --label-secondary: #aaa7bd;
+    --label-tertiary: #8a87a0;
     --placeholder: #a1a1a6;
 
     --accent: #2997ff;
@@ -147,8 +147,8 @@
     --info-fill: #64d2ff;
     --info-tint: color-mix(in srgb, var(--info-fill) 12%, transparent);
 
-    --sidebar-material: rgba(28, 28, 30, 0.72);
-    --sidebar-material-solid: #1c1c1e;
+    --sidebar-material: rgba(23, 21, 31, 0.72);
+    --sidebar-material-solid: #17151f;
 
     --glass-thin: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
     --glass-regular: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
@@ -156,7 +156,7 @@
     --glass-stroke: rgba(255, 255, 255, 0.14);
     --glass-highlight: rgba(255, 255, 255, 0.1);
     --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    --backdrop-tint: color-mix(in srgb, var(--accent) 20%, transparent);
+    --backdrop-tint: color-mix(in srgb, var(--accent) 24%, transparent);
 
     /* Dark mode uses hairline borders, not shadows (plan 5.4). */
     --e1: 0 0 0 1px rgba(255, 255, 255, 0.08);
@@ -169,23 +169,23 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #000000;
+  --bg: #0c0b14;
   --avatar-accent: #241957;
   --avatar-success: #2c1957;
   --avatar-warning: #341957;
   --avatar-danger: #3c1957;
   --avatar-info: #441957;
   --avatar-neutral: #4d1957;
-  --bg-elevated: #1c1c1e;
-  --bg-grouped: #000000;
-  --fill-secondary: rgba(120, 120, 128, 0.24);
-  --separator: rgba(84, 84, 88, 0.6);
+  --bg-elevated: #17151f;
+  --bg-grouped: #0c0b14;
+  --fill-secondary: rgba(140, 130, 190, 0.18);
+  --separator: rgba(150, 140, 210, 0.24);
   --scrim: rgba(0, 0, 0, 0.6);
   --knob: #ffffff;
 
-  --label: #f5f5f7;
-  --label-secondary: #a1a1a6;
-  --label-tertiary: #6e6e73;
+  --label: #f3f2f8;
+  --label-secondary: #aaa7bd;
+  --label-tertiary: #8a87a0;
   --placeholder: #a1a1a6;
 
   --accent: #2997ff;
@@ -209,8 +209,8 @@
   --info-fill: #64d2ff;
   --info-tint: color-mix(in srgb, var(--info-fill) 12%, transparent);
 
-  --sidebar-material: rgba(28, 28, 30, 0.72);
-  --sidebar-material-solid: #1c1c1e;
+  --sidebar-material: rgba(23, 21, 31, 0.72);
+  --sidebar-material-solid: #17151f;
 
   --glass-thin: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
   --glass-regular: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
@@ -218,7 +218,7 @@
   --glass-stroke: rgba(255, 255, 255, 0.14);
   --glass-highlight: rgba(255, 255, 255, 0.1);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --backdrop-tint: color-mix(in srgb, var(--accent) 20%, transparent);
+  --backdrop-tint: color-mix(in srgb, var(--accent) 24%, transparent);
 
   --e1: 0 0 0 1px rgba(255, 255, 255, 0.08);
   --e2: 0 0 0 1px rgba(255, 255, 255, 0.08);
@@ -719,5 +719,233 @@
 @keyframes skeleton-shimmer {
   to {
     transform: translateX(100%);
+  }
+}
+
+/* ---- Marketing effects (OWN-3, owner 2026-12-02: "animated graphics and cool effects") ----------
+   Decorative only, built from the theme tokens, and switched off for anyone who asks for less
+   motion. Text never sits on the moving layers directly: it stays on the page colour or on glass. */
+
+/* Slow-drifting accent light behind a hero or the closing band. The parent is `relative isolate
+   overflow-hidden`. Three soft blobs in the accent and two neighbouring hues. */
+@utility aurora {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 120%;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(60px);
+  opacity: 0.55;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+    animation: aurora-drift 18s ease-in-out infinite alternate;
+  }
+
+  &::before {
+    width: 46%;
+    height: 55%;
+    left: 6%;
+    top: 4%;
+  }
+
+  &::after {
+    width: 40%;
+    height: 50%;
+    right: 4%;
+    top: 12%;
+    filter: hue-rotate(-50deg);
+    animation-duration: 22s;
+    animation-direction: alternate-reverse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      animation: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    display: none;
+  }
+}
+
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, 10%, 0) scale(1.15);
+  }
+  100% {
+    transform: translate3d(-6%, 4%, 0) scale(0.95);
+  }
+}
+
+/* A word or two of a headline in a moving accent gradient. The gradient runs from the readable
+   accent-text colour to the accent, so every frame keeps the heading's contrast. */
+@utility text-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--accent-text),
+    color-mix(in srgb, var(--accent-text) 60%, var(--label)),
+    var(--accent-text)
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: gradient-pan 8s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  @media (prefers-contrast: more) {
+    background: none;
+    color: var(--accent-text);
+  }
+}
+
+@keyframes gradient-pan {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+/* Fades and rises into place as it scrolls into view. Browsers without scroll-driven animations
+   simply show it. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A gentle float for product pictures and the cards around them. */
+@utility float-slow {
+  animation: float-y 7s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility float-slower {
+  animation: float-y 9s ease-in-out infinite reverse;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* A card that lifts and picks up an accent edge and glow on hover or keyboard focus. */
+@utility card-glow {
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+
+  &:hover,
+  &:focus-within {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--separator));
+    box-shadow:
+      var(--e3),
+      0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent),
+      0 18px 48px -12px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover,
+    &:focus-within {
+      transform: none;
+    }
+  }
+}
+
+/* A soft accent halo under a product picture. */
+@utility glow-under {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 12% 8% -6% 8%;
+    z-index: -1;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--accent) 40%, transparent);
+    filter: blur(70px);
+    opacity: 0.6;
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    &::before {
+      display: none;
+    }
+  }
+}
+
+/* An icon chip in a soft accent gradient. */
+@utility icon-chip {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    color-mix(in srgb, var(--accent) 8%, transparent)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent-text);
+}
+
+/* A live-looking dot: a soft ring that grows and fades. */
+@utility pulse-dot {
+  animation: pulse-dot 2.4s ease-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 10px transparent;
   }
 }

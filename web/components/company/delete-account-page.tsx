@@ -192,7 +192,7 @@ export function DeleteAccountPage({
           <CardBody className="flex flex-col gap-4">
             <Checkbox
               label="Send me a full data export first"
-              description="A zip of all records and documents, linked by e-mail for 7 days."
+              description="A zip of all records and documents, to download from the billing page for 7 days."
               checked={withExport}
               onCheckedChange={(value) => setWithExport(value === true)}
             />

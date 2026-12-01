@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Outcome } from "@/lib/auth/request";
 
 const attempt = vi.fn<(run: unknown) => Promise<Outcome<unknown>>>();
+const push = vi.fn();
 vi.mock("@/lib/auth/request", () => ({ attempt: (run: unknown) => attempt(run) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { SetupWizard } from "./setup-wizard";
 
@@ -25,7 +27,22 @@ async function secondStep() {
 }
 
 describe("SetupWizard", () => {
-  beforeEach(() => attempt.mockReset());
+  beforeEach(() => {
+    attempt.mockReset();
+    push.mockReset();
+  });
+
+  it("signs the new admin straight in when the API answers with a session (no e-mail set up)", async () => {
+    attempt.mockResolvedValue({
+      ok: true,
+      data: { mfa_required: false, company_selection_required: false, me: {} },
+    });
+    render(<SetupWizard />);
+    await firstStep();
+    await secondStep();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    expect(screen.queryByText("Check your inbox")).toBeNull();
+  });
 
   it("needs a company name before the second step, then shows the choices so far", async () => {
     render(<SetupWizard />);

@@ -46,6 +46,11 @@ def _rebuild(company: tuple[str, ...], renewing: tuple[str, ...], one_off: tuple
     )
 
 
+def _rename(table: str, to: str, *old: str) -> None:
+    plans = sa.table(table, sa.column("plan"))
+    op.execute(sa.update(plans).where(plans.c.plan.in_(old)).values(plan=to))
+
+
 def _drop() -> None:
     op.drop_constraint(op.f("ck_companies_plan"), "companies", type_="check")
     op.drop_constraint(op.f("ck_subscriptions_plan"), "subscriptions", type_="check")
@@ -56,15 +61,15 @@ def upgrade() -> None:
     _drop()
     for table in ("companies", "subscriptions"):
         op.alter_column(table, "plan", type_=sa.String(20), existing_nullable=False)
-        op.execute(f"update {table} set plan = 'premium_1y' where plan = 'annual'")  # noqa: S608  (constants only)
-        op.execute(f"update {table} set plan = 'premium_3y_once' where plan = 'ten_year'")  # noqa: S608  (constants only)
+        _rename(table, "premium_1y", "annual")
+        _rename(table, "premium_3y_once", "ten_year")
     _rebuild(("free", *RENEWING, *ONE_OFF), RENEWING, ONE_OFF)
 
 
 def downgrade() -> None:
     _drop()
     for table in ("companies", "subscriptions"):
-        op.execute(f"update {table} set plan = 'ten_year' where plan in ({_quoted(ONE_OFF)})")  # noqa: S608  (constants only)
-        op.execute(f"update {table} set plan = 'annual' where plan in ({_quoted(RENEWING)})")  # noqa: S608  (constants only)
+        _rename(table, "ten_year", *ONE_OFF)
+        _rename(table, "annual", *RENEWING)
         op.alter_column(table, "plan", type_=sa.String(10), existing_nullable=False)
     _rebuild(("free", "annual", "ten_year"), ("annual",), ("ten_year",))
