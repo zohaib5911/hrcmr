@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { ReactNode } from "react";
+
 import { cn } from "@/lib/utils";
 
 /** The folder the screenshots script writes to (web/tests/e2e/marketing-screenshots.spec.ts). */
@@ -8,19 +10,22 @@ const SHOT_DIR = path.join(process.cwd(), "public", "marketing");
 
 /**
  * A real screenshot of the app in a plain browser frame (plan 5.9). The light and dark images are
- * swapped by the page theme. If the images have not been generated yet, nothing is shown.
+ * swapped by the page theme. Until the images have been generated, `fallback` (an illustration) is
+ * shown instead.
  */
 export function ProductShot({
   name,
   alt,
   className,
+  fallback = null,
 }: {
   name: string;
   alt: string;
   className?: string;
+  fallback?: ReactNode;
 }) {
   const has = (theme: string) => fs.existsSync(path.join(SHOT_DIR, `${name}-${theme}.png`));
-  if (!has("light") || !has("dark")) return null;
+  if (!has("light") || !has("dark")) return <>{fallback}</>;
   return (
     <figure
       className={cn(
