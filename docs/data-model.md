@@ -297,7 +297,7 @@ Checks:
 | `penalty_illegal_working_last_3_years` | BOOLEAN | no | `false` |  |
 | `penalty_illegal_working_status` | TEXT | yes |  |  |
 | `status` | VARCHAR(20) | no | `active` |  |
-| `plan` | VARCHAR(10) | no | `free` |  |
+| `plan` | VARCHAR(20) | no | `free` |  |
 | `subscription_status` | VARCHAR(30) | yes |  |  |
 | `subscription_started_at` | TIMESTAMP WITH TIME ZONE | yes |  |  |
 | `subscription_ends_at` | TIMESTAMP WITH TIME ZONE | yes |  |  |
@@ -319,7 +319,7 @@ Checks:
 - `bank_holiday_region in ('england-and-wales', 'scotland', 'northern-ireland')`
 - `leave_year_start_month_day ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'`
 - `mfa_policy in ('optional', 'admins', 'all')`
-- `plan in ('free', 'annual', 'ten_year')`
+- `plan in ('free', 'basic_monthly', 'premium_monthly', 'premium_1y', 'premium_1y_once', 'premium_3y', 'premium_3y_once')`
 - `region in ('uk', 'us', 'au')`
 - `sector in ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U')`
 - `status in ('active', 'suspended', 'pending_deletion', 'deleted')`
@@ -2150,7 +2150,7 @@ Checks:
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `company_id` | UUID | no |  | references `companies` |
-| `plan` | VARCHAR(10) | no |  |  |
+| `plan` | VARCHAR(20) | no |  |  |
 | `status` | VARCHAR(30) | no |  |  |
 | `stripe_subscription_id` | VARCHAR(80) | yes |  | unique |
 | `stripe_payment_intent_id` | VARCHAR(80) | yes |  | unique |
@@ -2166,8 +2166,8 @@ Checks:
 
 Checks:
 
-- `(plan = 'annual' and stripe_subscription_id is not null and stripe_payment_intent_id is null) or (plan = 'ten_year' and stripe_payment_intent_id is not null and stripe_subscription_id is null)`
-- `plan in ('annual', 'ten_year')`
+- `(plan in ('basic_monthly', 'premium_monthly', 'premium_1y', 'premium_3y') and stripe_subscription_id is not null and stripe_payment_intent_id is null) or (plan in ('premium_1y_once', 'premium_3y_once') and stripe_payment_intent_id is not null and stripe_subscription_id is null)`
+- `plan in ('basic_monthly', 'premium_monthly', 'premium_1y', 'premium_1y_once', 'premium_3y', 'premium_3y_once')`
 
 ## `tax_codes`
 
