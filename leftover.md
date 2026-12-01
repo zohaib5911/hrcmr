@@ -4,6 +4,20 @@ Agents: do **not** block on these. Carry on with `micro_plan.md`. Pick an item u
 missing thing now exists (e.g. keys are in `.env`). Every item must be done before Phase 23 (deployment/launch).
 Tick an item (`### [x]`) with its commit when done.
 
+### [ ] L4 · B · On hold by the owner (2026-12-02): data-source watches
+Parked by the owner while the look, plans and encryption land. Keep the backend simple and fast.
+- **SOC weekly auto-update watch:** check the Home Office SOC/going-rate tables weekly; on a change, load the new table beside the old one and keep both, dated, so a past CoS keeps the rule it was issued under.
+- **Admin alerts for the watches:** the rules, sponsor register and SOC watches post an alert to the platform admin when they change or fail, instead of failing quietly.
+- **Register shrink guard:** refuse a sponsor-register download that is much smaller than the last good one (a cut file or a site error), keep the last good copy and alert the admin.
+- **Haiku test for SOC ranking:** measure Claude Haiku against the current job-title ranking on a fixed set of titles before switching models; only when `ANTHROPIC_API_KEY` is set.
+- **National minimum wage yearly check:** each April, alert the admin to confirm the new NMW/NLW rates are loaded.
+- **Done when:** each watch runs on the worker schedule, has tests with a recorded fixture, and alerts the admin on change and on failure.
+
+### [ ] L5 · B · On hold by the owner (2026-12-02): billing follow-ups
+- **Basic to Premium self-serve upgrade:** a company on Basic monthly can move to any Premium plan from the billing page, with Stripe proration for monthly and the unused Basic days credited for the longer terms.
+- **Manual renewal reminder emails:** for the pay-once 1 and 3 year plans, email the company owner 60, 30 and 7 days before the end (needs `RESEND_API_KEY`), and show the same reminder in the app.
+- **Done when:** both flows pass against Stripe test mode (see L1) and the emails are sent through the outbox.
+
 ### [ ] L3 · B · HTTPS staging CSP observation and enforcement (parked from T21.3, 2026-11-13)
 - **Why parked:** T23.1/T23.3 have not provisioned the Railway/Cloudflare staging hosts. Local production-browser probes and CI scans cannot verify deployed HTTPS hydration, edge caching or third-party integrations.
 - **Needs:** configured HTTPS staging web/API/admin hosts, synthetic tenant/platform accounts and provider test keys in the environment (never chat).
