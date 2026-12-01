@@ -15,8 +15,11 @@ import { FormSheet } from "./form-sheet";
 const ROLES = Object.keys(ROLE_LABELS) as Role[];
 type Call<T> = Parameters<typeof attempt<T>>[0];
 
-/** Runs a call, then toasts, refreshes the list and closes; a problem stays in the sheet. */
-function useSubmit(success: string, onClose: () => void) {
+/**
+ * Runs a call, then toasts, refreshes the list and closes; a problem stays in the sheet. `keepOpen`
+ * may look at the answer and keep the sheet open to show something more (an invite link).
+ */
+function useSubmit(success: string, onClose: () => void, keepOpen?: (data: unknown) => boolean) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -38,8 +41,9 @@ function useSubmit(success: string, onClose: () => void) {
     const outcome = await attempt(call);
     setBusy(false);
     if (outcome.ok) {
-      toast.show({ title: success, tone: "success" });
       router.refresh();
+      if (keepOpen?.(outcome.data)) return null;
+      toast.show({ title: success, tone: "success" });
       onClose();
       return null;
     }
@@ -74,7 +78,13 @@ export function InviteSheet({
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("employee");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const { busy, problem, run, confirmation } = useSubmit("Invitation sent", onClose);
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const { busy, problem, run, confirmation } = useSubmit("Invitation sent", onClose, (data) => {
+    // No e-mail service yet: the API hands back the link instead of pretending it was e-mailed.
+    const link = (data as Partial<AccessUser> | undefined)?.invite_link;
+    if (link) setInviteLink(link);
+    return Boolean(link);
+  });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -90,6 +100,29 @@ export function InviteSheet({
       }),
     );
     if (failed?.field) setErrors({ [failed.field]: failed.message });
+  }
+
+  if (inviteLink) {
+    return (
+      <FormSheet
+        open
+        onOpenChange={(open) => !open && onClose()}
+        title="Invitation ready"
+        description="Email is not switched on yet, so send this link to them yourself. It works for 72 hours."
+        onSubmit={(event) => {
+          event.preventDefault();
+          onClose();
+        }}
+        saveLabel="Done"
+      >
+        <TextField
+          label="Invitation link"
+          value={inviteLink}
+          readOnly
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      </FormSheet>
+    );
   }
 
   return (
