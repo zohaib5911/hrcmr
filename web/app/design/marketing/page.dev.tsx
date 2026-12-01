@@ -18,6 +18,8 @@ export default function MarketingDesignPage() {
       <Section tone="page">
         <SectionHeading level={1} title="Plans" lead="The plan picker the pricing page uses." />
         <div className="mt-10">
+          {/* As on the pricing page, whose section names the plans with an h2 above the cards' h3s. */}
+          <h2 className="sr-only">Plans</h2>
           <PlanPicker action={{ kind: "link", href: "/signup", label: "Start free" }} />
         </div>
       </Section>

@@ -14,7 +14,7 @@ const ready = (page: Page) =>
 const PAGES = [
   { path: "/", heading: /Look after your people/ },
   { path: "/features", heading: /Everything in one calm place/ },
-  { path: "/pricing", heading: /Two plans/ },
+  { path: "/pricing", heading: /Simple plans/ },
   { path: "/security", heading: /Careful with what you trust/ },
   { path: "/about", heading: /Built for employers/ },
   { path: "/contact", heading: /Get in touch/ },
@@ -40,9 +40,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("the pricing page shows the prices from config", async ({ page }) => {
   await page.goto("/pricing");
-  await expect(page.getByText("£50").first()).toBeVisible();
-  await expect(page.getByText("£240").first()).toBeVisible();
-  await expect(page.getByText("Best value")).toBeVisible();
+  await expect(page.getByText("£19.90").first()).toBeVisible();
+  await expect(page.getByText("£199.90").first()).toBeVisible();
+  await expect(page.getByText("Most popular")).toBeVisible();
 });
 
 test("the contact form sends a message", async ({ page }) => {
