@@ -211,10 +211,11 @@ async def _load_places(content: bytes, source: str, version: str) -> int:
 
 
 async def _platform_admin(email: str, level: str) -> int:
-    from sqlalchemy import select, text
+    from sqlalchemy import select
+    from sqlalchemy.dialects.postgresql import insert
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.modules.identity.models import User
+    from app.modules.identity.models import PlatformAdmin, User
 
     settings = get_settings()
     if settings.database_url_owner is None:
@@ -230,11 +231,9 @@ async def _platform_admin(email: str, level: str) -> int:
             if user.email_verified_at is None and settings.email_delivery_enabled:
                 raise SystemExit("Confirm that account's e-mail address first.")
             await db.execute(
-                text(
-                    "insert into platform_admins (user_id, level) values (:u, :l) "
-                    "on conflict (user_id) do update set level = excluded.level"
-                ),
-                {"u": user.id, "l": level},
+                insert(PlatformAdmin)
+                .values(user_id=user.id, level=level)
+                .on_conflict_do_update(index_elements=["user_id"], set_={"level": level})
             )
             await db.commit()
     finally:
