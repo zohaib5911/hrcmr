@@ -151,6 +151,7 @@ function InviteFields({ token, invitation }: { token: string; invitation: Invita
           autoComplete="new-password"
           meter
           value={password}
+          onSuggest={setPassword}
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
         />

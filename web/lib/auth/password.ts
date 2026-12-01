@@ -68,3 +68,27 @@ export function passwordStrength(password: string): PasswordStrength {
     tip: "Fair. Add a few more words to make it harder to guess.",
   };
 }
+
+/** No 0/O, 1/l/I: a suggested password must be easy to read back and type on a phone. */
+const SUGGEST_ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/**
+ * A strong password for a new account: four groups of five random characters ("aB3dE-...-xY7zQ"),
+ * about 115 bits, from the browser's cryptographic random source. Never sent anywhere but the form.
+ */
+export function suggestPassword(
+  random: (bytes: Uint8Array) => Uint8Array = (b) => crypto.getRandomValues(b),
+): string {
+  const groups: string[] = [];
+  const limit = 256 - (256 % SUGGEST_ALPHABET.length); // no modulo bias
+  while (groups.length < 4) {
+    let group = "";
+    while (group.length < 5) {
+      const [byte] = random(new Uint8Array(1));
+      if (byte !== undefined && byte < limit)
+        group += SUGGEST_ALPHABET[byte % SUGGEST_ALPHABET.length];
+    }
+    groups.push(group);
+  }
+  return groups.join("-");
+}

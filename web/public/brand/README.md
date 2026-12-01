@@ -14,11 +14,11 @@ The nine supplied assets were copied byte for byte from the owner's `/home/zohai
 | favicon-512.png | favicon-512.png                            |
 | icon-512.png    | stuffhub-icon-512.png                      |
 
-The owner's derived dark SVGs remove the black background plate from the original dark artwork. No other artwork edits are made here. At 32 px and below, use the simplified small mark in either theme.
+The owner's derived dark SVGs remove the black background plate from the original dark artwork. No other artwork edits are made here. The browser tab uses the full mark too (owner 2026-12-02: the tab must match the logo); `app/icon.svg` is the mark itself, so it stays sharp at every size.
 
 From `web/`, run `node scripts/generate-brand-assets.mjs` to regenerate the committed PNG derivatives:
 
-- `app/icon.png`: 512 px mark; `app/icon1.png`: 32 px simplified mark.
+- `app/icon.png`: 512 px mark; `app/icon1.png`: 32 px mark (the same artwork as the logo).
 - `app/apple-icon.png`: 180 px mark on opaque white, with approximately 12% padding on each side.
 - `clock-{192,512}.png`: regular PWA marks.
 - `clock-maskable-{192,512}.png`: opaque white with the entire mark inside the central 80% safe circle.

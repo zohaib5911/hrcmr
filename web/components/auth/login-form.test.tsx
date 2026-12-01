@@ -62,15 +62,10 @@ describe("LoginForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("offers UK only, shows the password on request, and links to reset and sign-up", async () => {
+  it("has no region picker, shows the password on request, and links to reset and sign-up", async () => {
     render(<LoginForm />);
-    const group = screen.getByRole("group", { name: "Region" });
-    expect(group).toHaveTextContent("United Kingdom");
-    expect(screen.getByRole("button", { name: /USA/ })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("button", { name: /Australia/ })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(screen.queryByRole("group", { name: "Region" })).toBeNull();
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
     await userEvent.type(screen.getByLabelText("Password"), "secret");
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
     await userEvent.click(screen.getByRole("button", { name: "Show password" }));
