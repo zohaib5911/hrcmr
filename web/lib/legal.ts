@@ -31,7 +31,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
       {
         title: "Plans, payments and ending access",
         paragraphs: [
-          "The free plan provides the access shown at sign-up. Paid annual and one-off 10-year plans have the price and period shown at checkout. Annual plans renew unless cancelled; cancelling stops the next renewal and access continues to the end of the paid term. The 10-year plan is a one-off purchase that does not renew. Payments are not refunded on cancellation; our cancellation terms page explains this.",
+          "The free plan provides the access shown at sign-up. Paid plans (monthly, 1 year or 3 years) have the price and period shown at checkout. Every paid plan renews automatically at the end of each term until it is cancelled; cancelling stops the next renewal and access continues to the end of the paid term. Payments are not refunded on cancellation; our cancellation terms page explains this.",
           "Failed payment can lead to read-only access after the payment grace period. We may restrict access to protect security or address abuse. Export your records before requesting account deletion; cancelling a paid plan does not itself delete your account.",
         ],
       },
@@ -233,18 +233,13 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     slug: "cancellation",
     title: "Cancellation terms",
     introduction:
-      "How cancelling an annual or one-off 10-year plan works. This draft describes the implemented billing flow.",
+      "How cancelling a paid plan works. Every plan renews automatically until it is cancelled. This draft describes the implemented billing flow.",
     sections: [
       {
-        title: "Annual plan",
+        title: "Cancelling a plan",
         paragraphs: [
-          "An authorised billing administrator can cancel in the app's billing page at any time. Cancelling stops the next renewal: the plan stays active until the end of the year already paid for, then ends and nothing more is charged. Payments already made are not refunded on cancellation.",
-        ],
-      },
-      {
-        title: "10-year plan",
-        paragraphs: [
-          "The 10-year plan is a single payment that does not renew, so there is nothing to cancel. It runs until its end date. Contact support for a disputed charge or exceptional issue. These proposed terms do not remove mandatory legal rights.",
+          "An authorised billing administrator can cancel in the app's billing page at any time. Cancelling stops the next renewal: the plan stays active until the end of the month, year or 3 years already paid for, then ends and nothing more is charged. Payments already made are not refunded on cancellation.",
+          "Contact support for a disputed charge or exceptional issue. These proposed terms do not remove mandatory legal rights.",
         ],
       },
       {

@@ -985,8 +985,8 @@ export interface paths {
         put?: never;
         /**
          * Cancel Plan
-         * @description Cancels a renewing plan's renewal: access continues to the end of the paid term, with no
-         *     refund. A 10-year plan never renews, so there is nothing to cancel.
+         * @description Cancels the plan's renewal: access continues to the end of the paid term, with no refund.
+         *     Every plan renews by itself until it is cancelled.
          */
         post: operations["billing_cancel_plan"];
         delete?: never;
@@ -6909,7 +6909,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
+            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_3y";
             /** Renews */
             renews: boolean;
             /** Simulated Checkout */
@@ -7658,7 +7658,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
+            plan: "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_3y";
         };
         /** ClearWeek */
         ClearWeek: {
@@ -7848,7 +7848,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
+            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_3y";
             /** Previous Company Name */
             previous_company_name: string | null;
             /** Registered Number */
@@ -8020,7 +8020,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
+            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_3y";
             /**
              * Role
              * @enum {string}

@@ -33,14 +33,14 @@ const FAQ = [
       "No. There is no charge per employee on either plan, so the price per person falls as you grow.",
   },
   {
-    question: "How do the 1 year and 3 year plans renew?",
+    question: "How do the plans renew?",
     answer:
-      "You choose when you buy. Renew automatically and the plan carries on at the end of each term until you cancel. Or pay once: the plan runs for the term you paid for, and you can pay for the next term from your billing page in the last 60 days. The new term starts when the current one ends, so you never lose a day.",
+      "Automatically. Every plan, monthly, 1 year or 3 years, renews at the end of each term by the card you paid with, and carries on until you cancel. There is nothing to remember and no renewal to pay by hand.",
   },
   {
     question: "Can I cancel?",
     answer:
-      "Yes, from your billing page at any time. A plan that renews automatically stops renewing, and you keep full access until the end of the period you have paid for. Payments are not refunded.",
+      "Yes, from your billing page at any time. Your plan stops renewing, and you keep full access until the end of the period you have paid for. Payments are not refunded.",
   },
   {
     question: "What happens when a plan ends?",

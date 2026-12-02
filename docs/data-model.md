@@ -319,7 +319,7 @@ Checks:
 - `bank_holiday_region in ('england-and-wales', 'scotland', 'northern-ireland')`
 - `leave_year_start_month_day ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'`
 - `mfa_policy in ('optional', 'admins', 'all')`
-- `plan in ('free', 'basic_monthly', 'premium_monthly', 'premium_1y', 'premium_1y_once', 'premium_3y', 'premium_3y_once')`
+- `plan in ('free', 'basic_monthly', 'premium_monthly', 'premium_1y', 'premium_3y')`
 - `region in ('uk', 'us', 'au')`
 - `sector in ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U')`
 - `status in ('active', 'suspended', 'pending_deletion', 'deleted')`
@@ -2166,8 +2166,8 @@ Checks:
 
 Checks:
 
-- `(plan in ('basic_monthly', 'premium_monthly', 'premium_1y', 'premium_3y') and stripe_subscription_id is not null and stripe_payment_intent_id is null) or (plan in ('premium_1y_once', 'premium_3y_once') and stripe_payment_intent_id is not null and stripe_subscription_id is null)`
-- `plan in ('basic_monthly', 'premium_monthly', 'premium_1y', 'premium_1y_once', 'premium_3y', 'premium_3y_once')`
+- `plan in ('basic_monthly', 'premium_monthly', 'premium_1y', 'premium_3y')`
+- `stripe_subscription_id is not null and stripe_payment_intent_id is null`
 
 ## `tax_codes`
 

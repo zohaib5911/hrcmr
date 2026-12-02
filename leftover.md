@@ -15,7 +15,6 @@ Parked by the owner while the look, plans and encryption land. Keep the backend 
 
 ### [ ] L5 · B · On hold by the owner (2026-12-02): billing follow-ups
 - **Basic to Premium self-serve upgrade:** a company on Basic monthly can move to any Premium plan from the billing page, with Stripe proration for monthly and the unused Basic days credited for the longer terms.
-- **Manual renewal reminder emails:** for the pay-once 1 and 3 year plans, email the company owner 60, 30 and 7 days before the end (needs `RESEND_API_KEY`), and show the same reminder in the app.
 - **Done when:** both flows pass against Stripe test mode (see L1) and the emails are sent through the outbox.
 
 ### [ ] L3 · B · HTTPS staging CSP observation and enforcement (parked from T21.3, 2026-11-13)
@@ -27,7 +26,7 @@ Parked by the owner while the look, plans and encryption land. Keep the backend 
 ### [ ] L1 · S · Stripe test-mode E2E (parked from the P16 gate, 2026-11-08)
 - **Why parked:** owner has no Stripe test keys yet. Everything else in the P16 gate is green (API 1254, web unit 786, web e2e 436, screenshots 16/16).
 - **Needs:** owner puts Stripe **test** keys in `.env` (copy `.env.example`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, the six `STRIPE_PRICE_*` plan prices (see `deployment-requirements.txt`). Values never in chat.
-- **Steps:** run `stripe listen` for the webhook secret; then test every plan (Basic and Premium monthly, Premium 1 and 3 years renewing and paid once), cancel a renewing plan (stops renewal, no refund) and repeat cancel, a paid-once plan has nothing to cancel, early renewal of a paid-once plan in its last 60 days, provider-initiated refund (charge.refunded), a lost dispute (`stripe trigger charge.dispute.created`, then close it lost: the plan ends), failed payment (grace + `payment_failed` mail), webhook replay (idempotent).
+- **Steps:** run `stripe listen` for the webhook secret; then test every plan (Basic and Premium monthly, Premium 1 and 3 years, all renewing until cancelled), cancel a plan (stops renewal, no refund) and repeat cancel, provider-initiated refund (charge.refunded), a lost dispute (`stripe trigger charge.dispute.created`, then close it lost: the plan ends), failed payment (grace + `payment_failed` mail), webhook replay (idempotent).
 - **Also check (T16.3):** Stripe API version is not pinned — confirm the invoice payment-intent field in test mode.
 - **Done when:** all five flows pass against Stripe test mode; result logged in `PROGRESS.md` under Phase 16. No mocked run counts.
 

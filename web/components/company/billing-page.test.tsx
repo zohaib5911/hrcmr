@@ -145,15 +145,14 @@ describe("BillingPage plan step-up (T25.3)", () => {
     const user = userEvent.setup();
     renderPage(billing({}));
     await user.click(screen.getByRole("radio", { name: "3 years" }));
-    await user.click(screen.getByRole("radio", { name: "Pay once, renew myself" }));
     await user.click(screen.getByRole("button", { name: "Choose Premium" }));
     await user.type(await screen.findByLabelText("Your password"), "a long passphrase here");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Try again later.")).toBeInTheDocument();
     expect(requests).toEqual([
-      ["/billing/checkout-session", { body: { plan: "premium_3y_once" } }],
+      ["/billing/checkout-session", { body: { plan: "premium_3y" } }],
       ["/auth/step-up", { body: { password: "a long passphrase here" } }],
-      ["/billing/checkout-session", { body: { plan: "premium_3y_once" } }],
+      ["/billing/checkout-session", { body: { plan: "premium_3y" } }],
     ]);
   });
 

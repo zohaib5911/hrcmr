@@ -5,10 +5,9 @@ A company on the free plan, or whose paid plan has lapsed, is read-only. Every w
 profile, the data export and account deletion. Signing in and the person's own account are under
 ``/auth``, which is never gated. Nothing is deleted when a plan lapses.
 
-* A plan that renews (monthly, or yearly / 3-year automatic): Stripe's subscription status decides
-  (Stripe moves it on at renewal). A failed renewal (``past_due``) keeps working for 7 days from the
-  first failure, then becomes read-only until the card is fixed.
-* A plan paid once (yearly / 3-year manual): until its end date.
+* Every paid plan (monthly, yearly or 3-year) renews by itself until cancelled: Stripe's
+  subscription status decides (Stripe moves it on at renewal). A failed renewal (``past_due``) keeps
+  working for 7 days from the first failure, then becomes read-only until the card is fixed.
 
 What a company may use is its tier (``plans.py``): Basic leaves out the Premium areas entirely, even
 for reading. Free and lapsed companies keep seeing every area read-only, so they see what they get.
@@ -19,7 +18,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from app.modules.billing.plans import PLANS, Tier, is_one_off, is_premium_only, renews
+from app.modules.billing.plans import PLANS, Tier, is_premium_only, renews
 
 if TYPE_CHECKING:
     from app.modules.companies.models import Company
@@ -42,10 +41,6 @@ def is_entitled(
     if include_comp and company.comp_until is not None and company.comp_until > moment:
         return True
     status = company.subscription_status
-    if is_one_off(company.plan):
-        return status == "active" and (
-            company.subscription_ends_at is None or company.subscription_ends_at > moment
-        )
     if renews(company.plan):
         if status in ("active", "trialing"):
             return True

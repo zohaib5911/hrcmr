@@ -10,9 +10,7 @@ export const PLAN_LABELS: Record<PlanId, string> = {
   basic_monthly: "Basic",
   premium_monthly: "Premium",
   premium_1y: "Premium",
-  premium_1y_once: "Premium",
   premium_3y: "Premium",
-  premium_3y_once: "Premium",
 };
 
 export interface ShellCompany {

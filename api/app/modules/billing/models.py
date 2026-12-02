@@ -1,9 +1,8 @@
 """Billing tables (plan 6.11, T16.1).
 
-``subscriptions`` is one row per purchase a company makes: a Stripe subscription (a plan that
-renews), or a single payment for a whole term (a plan renewed by hand); the plans are in
-``plans.py``. The company row keeps the summary the rest of the app reads (plan, status, end date);
-this keeps the history and the Stripe ids.
+``subscriptions`` is one row per purchase a company makes: a Stripe subscription, which renews
+until it is cancelled; the plans are in ``plans.py``. The company row keeps the summary the rest
+of the app reads (plan, status, end date); this keeps the history and the Stripe ids.
 
 ``stripe_events`` is global: Stripe event ids already handled, so a replayed or re-delivered webhook
 changes nothing. It holds no company data, only the event id, type and a hash of the body.
@@ -19,26 +18,22 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, RecordMixin, TenantMixin, UUIDPrimaryKeyMixin
-from app.modules.billing.plans import ONE_OFF, PLAN_KEYS, RENEWING
+from app.modules.billing.plans import PLAN_KEYS
 
 
 def _quoted(values: tuple[str, ...]) -> str:
     return ", ".join(f"'{value}'" for value in values)
 
 
-STRIPE_ID_RULE = (
-    f"(plan in ({_quoted(RENEWING)}) and stripe_subscription_id is not null "
-    "and stripe_payment_intent_id is null) or "
-    f"(plan in ({_quoted(ONE_OFF)}) and stripe_payment_intent_id is not null "
-    "and stripe_subscription_id is null)"
-)
+# Every plan is a Stripe subscription. Plans paid once are no longer sold (OWN-6); the payment
+# column stays, always empty, so the table keeps its shape.
+STRIPE_ID_RULE = "stripe_subscription_id is not null and stripe_payment_intent_id is null"
 
 
 class Subscription(Base, RecordMixin, TenantMixin):
     __tablename__ = "subscriptions"
     __table_args__ = (
         CheckConstraint(f"plan in ({_quoted(PLAN_KEYS)})", name="plan"),
-        # A plan that renews is a Stripe subscription; a plan paid once is a single payment.
         CheckConstraint(STRIPE_ID_RULE, name="stripe_id"),
     )
 
@@ -46,8 +41,7 @@ class Subscription(Base, RecordMixin, TenantMixin):
         Uuid, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     plan: Mapped[str] = mapped_column(String(20), nullable=False)
-    # Stripe's subscription status (active, past_due, canceled, ...), or "active" / "refunded" for
-    # a plan paid once.
+    # Stripe's subscription status (active, past_due, canceled, ...).
     status: Mapped[str] = mapped_column(String(30), nullable=False)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(80), unique=True)
     stripe_payment_intent_id: Mapped[str | None] = mapped_column(String(80), unique=True)

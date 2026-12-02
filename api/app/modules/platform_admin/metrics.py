@@ -3,10 +3,10 @@
 Definitions, so the figures can be checked by hand:
 
 * signups: companies created in the last 24 hours and the last 7 days.
-* MRR and ARR estimate: active, entitled annual companies at £50 a year (plan L51). The 10-year
-  plan is paid once, so it adds nothing to MRR.
-* churn (30 days): paid plans (annual or 10-year) whose end date fell in the last 30 days. It is an
-  estimate from the end date; a plan that was renewed or re-bought moves its end date and drops out.
+* MRR and ARR estimate: active, entitled paid companies at their plan's list price per month
+  (``plans.py``). Every plan renews until cancelled.
+* churn (30 days): paid plans whose end date fell in the last 30 days. It is an estimate from the
+  end date; a plan that renewed moves its end date and drops out.
 * refunds (30 days): Stripe refunds recorded on a subscription in the last 30 days (a count).
 
 Not here yet: error rate, job queue health and register freshness (the jobs and register screens,
@@ -54,10 +54,7 @@ async def overview(db: GlobalSession, now: datetime | None = None) -> MetricsOut
         )
     ).scalars()
     entitled = [c for c in paid if is_entitled(c, moment, include_comp=False)]
-    # Renewing plans only: a plan paid once is a single payment, not recurring revenue.
-    mrr_pence = round(
-        sum(PLANS[c.plan].pence / PLANS[c.plan].months for c in entitled if PLANS[c.plan].renews)
-    )
+    mrr_pence = round(sum(PLANS[c.plan].pence / PLANS[c.plan].months for c in entitled))
 
     churn_30d = await _count(
         db,

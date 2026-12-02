@@ -9,7 +9,7 @@ const metrics: PlatformMetrics = {
   signups_24h: 3,
   signups_7d: 21,
   companies_active: 12,
-  plans_active: { free: 8, premium_1y: 3, premium_3y_once: 1 },
+  plans_active: { free: 8, premium_1y: 3, premium_3y: 1 },
   paid_entitled: 4,
   mrr_pence: 25000,
   arr_pence: 300000,

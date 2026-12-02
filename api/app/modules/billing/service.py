@@ -13,9 +13,8 @@ Subscriptions are read back from Stripe instead of taken from the event body. Ev
 of order; the live subscription is always the latest state.
 
 Disputes (chargebacks) name only the payment, so its company is found from the payment Stripe holds.
-Payments are never refunded, so a dispute the customer wins is a payment reversed: it ends a plan
-paid once at once and ends a renewing subscription at once. Opening a dispute, or one we win,
-changes nothing but is audited.
+Payments are never refunded, so a dispute the customer wins is a payment reversed: it ends the
+subscription at once. Opening a dispute, or one we win, changes nothing but is audited.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ from app.core.logging import get_logger
 from app.modules.audit.service import AuditContext, record
 from app.modules.billing.entitlements import GRACE
 from app.modules.billing.models import CheckoutAttempt, PaymentRefund, StripeEvent, Subscription
-from app.modules.billing.plans import PLANS, Plan, is_one_off, renews
+from app.modules.billing.plans import Plan, renews
 from app.modules.companies.models import Company
 from app.modules.email.models import EmailOutbox
 from app.modules.email.outbox import PAYLOAD_CONTEXT
@@ -66,7 +65,6 @@ HANDLED = frozenset(
         "charge.dispute.closed",
     }
 )
-DISPUTED = "disputed"  # the status of a plan whose payment a lost dispute took back
 SUMMARY = ("plan", "subscription_status", "subscription_ends_at", "payment_grace_ends_at")
 BILLING_PAGE = "/company/billing"
 
@@ -229,12 +227,9 @@ async def _apply(
         action = "billing.plan_purchased"
         if obj.get("mode") == "subscription" and _id(obj.get("subscription")):
             await _sync_subscription(db, stripe, company, str(_id(obj.get("subscription"))))
-        elif obj.get("mode") == "payment" and _id(obj.get("payment_intent")):
-            plan = str((obj.get("metadata") or {}).get("plan", ""))
-            if not is_one_off(plan):  # our own metadata names the plan; anything else is ignored
-                logger.warning("stripe_payment_unknown_plan", company_id=str(company.id))
-                return
-            await _one_off_paid(db, company, str(_id(obj.get("payment_intent"))), event, plan)
+        else:  # every plan is a subscription (OWN-6); a one-time payment buys nothing
+            logger.warning("stripe_checkout_not_subscription", company_id=str(company.id))
+            return
     elif kind in ("invoice.paid", "invoice.payment_failed"):
         subscription = _invoice_subscription(obj)
         if subscription:
@@ -316,9 +311,7 @@ async def _sync_subscription(
     row.current_period_end = end
     row.cancel_at = cancel_at
     await db.flush()
-    # A company on a plan paid once, or on a newer subscription, keeps it.
-    if is_one_off(company.plan) and company.subscription_status in LIVE_STATUSES:
-        return
+    # A company on a newer subscription keeps it.
     if company.stripe_subscription_id not in (None, subscription_id) and (
         company.subscription_status in LIVE_STATUSES
     ):
@@ -338,53 +331,11 @@ async def _sync_subscription(
         company.subscription_ends_at = _when(live.get("ended_at")) or end
 
 
-async def _one_off_paid(
-    db: GlobalSession, company: Company, payment_intent: str, event: dict[str, Any], plan: str
-) -> None:
-    """A plan paid once runs for its whole term. Paying again before it ends (renewing by hand)
-    adds the new term after the current end date, so no paid day is lost."""
-    # An earlier-delivered refund is authoritative even when no purchase row existed yet.
-    refund = await db.scalar(
-        select(PaymentRefund).where(PaymentRefund.stripe_payment_intent_id == payment_intent)
-    )
-    if refund is not None:
-        return
-    paid_at = _when(event.get("created")) or datetime.now(UTC)
-    start = paid_at
-    if (
-        is_one_off(company.plan)
-        and company.subscription_status == "active"
-        and company.subscription_ends_at is not None
-        and company.subscription_ends_at > paid_at
-    ):
-        start = company.subscription_ends_at
-    ends = _plus_years(start, PLANS[plan].years)
-    row = await subscription_row(db, stripe_payment_intent_id=payment_intent)
-    if row is None:
-        row = Subscription(
-            company_id=company.id,
-            plan=plan,
-            status="active",
-            stripe_payment_intent_id=payment_intent,
-            current_period_start=paid_at,
-            current_period_end=ends,
-        )
-        db.add(row)
-        await db.flush()
-    if row.refunded_at is not None:
-        return
-    if not (is_one_off(company.plan) and company.subscription_status == "active"):
-        company.subscription_started_at = row.current_period_start
-    company.plan = plan
-    company.subscription_status = "active"
-    company.subscription_ends_at = row.current_period_end
-
-
 async def _refunded(
     db: GlobalSession, company: Company, charge: dict[str, Any], event: dict[str, Any]
 ) -> bool:
-    """A full refund of a payment for a plan paid once ends the plan now. A renewing plan's refund
-    is recorded; the subscription's cancellation (its own event) ends that plan."""
+    """A full refund is recorded on the company's subscription; the subscription's cancellation
+    (its own event) ends the plan."""
     if not charge.get("refunded"):
         return False  # a partial refund changes no plan
     refunded_at = _when(event.get("created")) or datetime.now(UTC)
@@ -399,22 +350,12 @@ async def _refunded(
             )
             .on_conflict_do_nothing(index_elements=["stripe_payment_intent_id"])
         )
-    row = (
-        await subscription_row(db, stripe_payment_intent_id=payment_intent)
-        if payment_intent
-        else None
-    )
-    if row is None and company.stripe_subscription_id:
+    row = None
+    if company.stripe_subscription_id:
         row = await subscription_row(db, stripe_subscription_id=company.stripe_subscription_id)
     if row is None or row.refunded_at is not None:
         return False
     row.refunded_at = refunded_at
-    if is_one_off(row.plan):
-        row.status = "refunded"
-        if is_one_off(company.plan):
-            company.plan = "free"
-            company.subscription_status = "refunded"
-            company.subscription_ends_at = refunded_at
     await db.flush()
     return True
 
@@ -426,12 +367,11 @@ async def _dispute_lost(
     dispute: dict[str, Any],
     event: dict[str, Any],
 ) -> None:
-    """The customer's bank took the payment back. A plan paid once ends now, and a renewing
-    subscription is ended now (its own ``customer.subscription.deleted`` then changes nothing).
-    The payment is remembered as reversed, so a late or replayed purchase cannot restore it."""
+    """The customer's bank took the payment back. The subscription is ended now (its own
+    ``customer.subscription.deleted`` then changes nothing). The payment is remembered as
+    reversed."""
     lost_at = _when(event.get("created")) or datetime.now(UTC)
     payment_intent = _id(dispute.get("payment_intent"))
-    row = None
     if payment_intent:
         await db.execute(
             insert(PaymentRefund)
@@ -442,16 +382,6 @@ async def _dispute_lost(
             )
             .on_conflict_do_nothing(index_elements=["stripe_payment_intent_id"])
         )
-        row = await subscription_row(db, stripe_payment_intent_id=payment_intent)
-    if row is not None and is_one_off(row.plan):
-        row.refunded_at = row.refunded_at or lost_at
-        row.status = DISPUTED
-        if is_one_off(company.plan) and company.subscription_status == "active":
-            company.plan = "free"
-            company.subscription_status = DISPUTED
-            company.subscription_ends_at = lost_at
-        await db.flush()
-        return
     subscription_id = company.stripe_subscription_id
     if not renews(company.plan) or not subscription_id:
         return  # an old payment of a plan that has already ended
@@ -537,14 +467,11 @@ async def cancel_plan(
     *,
     now: datetime,
 ) -> Cancellation:
-    """Plan 8.16. Cancelling a renewing plan stops its renewal: access continues to the end of the
-    paid term and nothing is refunded. A plan paid once never renews, so there is nothing to
-    cancel. Cancelling never asks Stripe for a refund."""
+    """Plan 8.16. Every plan renews until cancelled. Cancelling stops the renewal: access continues
+    to the end of the paid term and nothing is refunded. Cancelling never asks Stripe for a
+    refund."""
     if not renews(company.plan) or not company.stripe_subscription_id:
-        raise CancelError(
-            "NOTHING_TO_CANCEL",
-            "This plan does not renew, so there is nothing to cancel. It ends on its end date.",
-        )
+        raise CancelError("NOTHING_TO_CANCEL", "There is no renewing plan to cancel.")
     before = summary(company)
     subscription_id = company.stripe_subscription_id
     row = await subscription_row(db, stripe_subscription_id=subscription_id)

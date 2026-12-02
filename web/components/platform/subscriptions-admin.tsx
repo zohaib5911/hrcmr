@@ -60,7 +60,7 @@ export function SubscriptionsAdmin() {
     <>
       <PageHeader
         title="Subscriptions"
-        description="Annual and 10-year purchases. Payments are never refunded; a reversal by the payment provider (a lost dispute) shows as refunded."
+        description="Every plan renews until cancelled. Payments are never refunded; a reversal by the payment provider (a lost dispute) shows as refunded."
       />
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <Select

@@ -137,7 +137,6 @@ def fake(rig: dict[str, Any]) -> FakeStripe:
         {
             **{key: f"price_{key}" for key in PLAN_KEYS},
             "premium_1y": "price_annual",
-            "premium_3y_once": "price_ten_year",
         },
         client=httpx.AsyncClient(transport=httpx.MockTransport(fake)),
     )
@@ -214,7 +213,7 @@ async def test_checkout_makes_one_customer_and_a_session_for_the_plan(
     assert session.headers["Idempotency-Key"].startswith(f"checkout-{rig['a']}-")
     assert (await _company(rig))["stripe_customer_id"] == "cus_1"
 
-    again = await admin.post(f"{API}/billing/checkout-session", json={"plan": "premium_3y_once"})
+    again = await admin.post(f"{API}/billing/checkout-session", json={"plan": "premium_3y"})
     assert again.status_code == 200
     assert [r.url.path for r in fake.requests[2:]] == [
         "/v1/checkout/sessions/cs_1",
@@ -247,7 +246,7 @@ async def test_concurrent_checkout_reuses_one_open_session(
     assert [result.status_code for result in results] == [200, 200]
     assert len(fake.checkout_operations) == 1
     fake.checkout_status["cs_1"] = "complete"
-    blocked = await admins[0].post(url, json={"plan": "premium_3y_once"})
+    blocked = await admins[0].post(url, json={"plan": "premium_3y"})
     assert blocked.status_code == 409
     assert blocked.json()["error"]["code"] == "CHECKOUT_PENDING"
     assert len(fake.checkout_operations) == 1
@@ -338,7 +337,7 @@ async def test_a_bad_signature_changes_nothing(rig: dict[str, Any], fake: FakeSt
             "payment_status": "paid",
             "payment_intent": "pi_1",
             "client_reference_id": str(rig["a"]),
-            "metadata": {"company_id": str(rig["a"]), "plan": "premium_3y_once"},
+            "metadata": {"company_id": str(rig["a"]), "plan": "premium_1y"},
         },
     )
     response = await _deliver(rig, event, secret="whsec_attacker")
@@ -411,76 +410,6 @@ async def test_the_annual_plan_starts_from_the_live_subscription_and_a_replay_do
     assert (company["plan"], company["subscription_status"]) == ("free", "canceled")
 
 
-async def test_the_ten_year_plan_starts_from_the_payment_and_ends_on_a_full_refund(
-    rig: dict[str, Any], fake: FakeStripe
-) -> None:
-    await _clear_events(rig)
-    paid = _event(
-        "evt_ten",
-        "checkout.session.completed",
-        {
-            "object": "checkout.session",
-            "mode": "payment",
-            "payment_status": "paid",
-            "payment_intent": "pi_1",
-            "customer": "cus_1",
-            "client_reference_id": str(rig["a"]),
-            "metadata": {"company_id": str(rig["a"]), "plan": "premium_3y_once"},
-        },
-    )
-    assert (await _deliver(rig, paid)).status_code == 200
-    company = await _company(rig)
-    started = datetime.fromtimestamp(START, UTC)
-    assert company["plan"] == "premium_3y_once"
-    assert company["subscription_ends_at"] == started.replace(year=started.year + 3)
-    assert company["cooling_off_ends_at"] is None  # no money-back window on new purchases
-
-    admin = await rig["person"]("company_admin", rig["a"])
-    await step_up(rig, admin)
-    shown = (await admin.get(f"{API}/billing/subscription")).json()
-    assert (shown["plan"], shown["payments_enabled"], shown["has_billing_account"]) == (
-        "premium_3y_once",
-        True,
-        True,
-    )
-    refused = await admin.post(f"{API}/billing/checkout-session", json={"plan": "premium_1y"})
-    assert refused.status_code == 409
-
-    partial = _event(
-        "evt_partial",
-        "charge.refunded",
-        {
-            "object": "charge",
-            "refunded": False,
-            "payment_intent": "pi_1",
-            "customer": "cus_1",
-            "metadata": {"company_id": str(rig["a"])},
-        },
-    )
-    assert (await _deliver(rig, partial)).status_code == 200
-    assert (await _company(rig))["plan"] == "premium_3y_once"
-    refund = _event(
-        "evt_refund",
-        "charge.refunded",
-        {
-            "object": "charge",
-            "refunded": True,
-            "payment_intent": "pi_1",
-            "customer": "cus_1",
-            "metadata": {"company_id": str(rig["a"])},
-        },
-    )
-    assert (await _deliver(rig, refund)).status_code == 200
-    company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("free", "refunded")
-    # Company b was never touched.
-    async with rig["owner"].connect() as c:
-        other = (
-            await c.execute(text("select plan from companies where id = :b"), {"b": rig["b"]})
-        ).scalar_one()
-    assert other == "free"
-
-
 async def test_an_event_for_another_customer_is_ignored(
     rig: dict[str, Any], fake: FakeStripe
 ) -> None:
@@ -495,11 +424,11 @@ async def test_an_event_for_another_customer_is_ignored(
         "checkout.session.completed",
         {
             "object": "checkout.session",
-            "mode": "payment",
+            "mode": "subscription",
             "payment_status": "paid",
-            "payment_intent": "pi_9",
+            "subscription": "sub_1",
             "customer": "cus_someone_else",
-            "metadata": {"company_id": str(rig["a"]), "plan": "premium_3y_once"},
+            "metadata": {"company_id": str(rig["a"]), "plan": "premium_1y"},
         },
     )
     assert (await _deliver(rig, stray)).status_code == 200
@@ -540,16 +469,6 @@ async def test_a_free_or_lapsed_company_is_read_only_but_can_pay_and_keep_its_pr
     assert (await admin.post(f"{API}/departments", json={"name": "HR"})).status_code == 402
     await _set_plan(rig, subscription_status="canceled", plan="free")
     assert (await admin.post(f"{API}/departments", json={"name": "HR"})).status_code == 402
-    # A 10-year plan works until its end date.
-    await _set_plan(
-        rig,
-        plan="premium_3y_once",
-        subscription_status="active",
-        subscription_ends_at=now + timedelta(days=1),
-    )
-    assert (await admin.post(f"{API}/departments", json={"name": "HR"})).status_code == 201
-    await _set_plan(rig, subscription_ends_at=now - timedelta(days=1))
-    assert (await admin.post(f"{API}/departments", json={"name": "IT"})).status_code == 402
 
 
 async def test_a_failed_renewal_starts_seven_days_of_grace_once_and_tells_the_admins(
@@ -617,9 +536,9 @@ async def test_a_failed_renewal_starts_seven_days_of_grace_once_and_tells_the_ad
     assert (await admin.post(f"{API}/departments", json={"name": "Sales"})).status_code == 201
 
 
-# --- T16.3: cancel. Within 14 days of the start: a full refund and the plan ends now. After that an
-# annual plan ends at the end of its period, and a 10-year plan (which does not renew) has nothing
-# to cancel. The clock is the real one, so each test starts its plan ``days_ago`` days back.
+# --- T16.3: cancel. Every plan renews until cancelled; cancelling stops the renewal and the plan
+# ends at the end of its period, with no refund (OWN-6). The clock is the real one, so each test
+# starts its plan ``days_ago`` days back.
 
 
 def _ten_year_begun(days_ago: int) -> int:
@@ -652,26 +571,6 @@ async def _start_annual(rig: dict[str, Any], fake: FakeStripe, days_ago: int) ->
     assert (await _deliver(rig, completed)).status_code == 200
     fake.requests.clear()
     return begin
-
-
-async def _start_ten_year(rig: dict[str, Any], fake: FakeStripe, days_ago: int) -> None:
-    await _clear_events(rig)
-    paid = _event(
-        "evt_start_ten",
-        "checkout.session.completed",
-        {
-            "object": "checkout.session",
-            "mode": "payment",
-            "payment_status": "paid",
-            "payment_intent": "pi_1",
-            "customer": "cus_1",
-            "client_reference_id": str(rig["a"]),
-            "metadata": {"company_id": str(rig["a"]), "plan": "premium_3y_once"},
-        },
-    )
-    paid["created"] = _ten_year_begun(days_ago)
-    assert (await _deliver(rig, paid)).status_code == 200
-    fake.requests.clear()
 
 
 REFUNDS_AUDIT = (
@@ -727,39 +626,25 @@ async def test_cancel_stops_the_annual_renewal_and_never_asks_stripe_for_a_refun
     assert await _count(rig, CANCELS_AUDIT) == 1
 
 
-@pytest.mark.parametrize("days_ago", [3, 20])
-async def test_a_ten_year_plan_never_renews_so_there_is_nothing_to_cancel(
-    rig: dict[str, Any], fake: FakeStripe, days_ago: int
-) -> None:
-    await _start_ten_year(rig, fake, days_ago=days_ago)
-    admin = await rig["person"]("company_admin", rig["a"])
-    await step_up(rig, admin)
-    late = await admin.post(f"{API}/billing/cancel")
-    assert (late.status_code, late.json()["error"]["code"]) == (409, "NOTHING_TO_CANCEL")
-    company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("premium_3y_once", "active")
-    assert fake.requests == []  # no refund, no Stripe call at all
-    assert await _count(rig, REFUNDS_AUDIT) == 0
-
-
-async def test_a_provider_refund_of_a_ten_year_payment_still_ends_the_plan(
+async def test_a_provider_refund_is_recorded_and_stripe_ends_the_plan(
     rig: dict[str, Any], fake: FakeStripe
 ) -> None:
-    await _start_ten_year(rig, fake, days_ago=3)
+    await _start_annual(rig, fake, days_ago=3)
     refunded = _event(
-        "evt_ten_refund",
+        "evt_annual_refund",
         "charge.refunded",
         {
             "object": "charge",
             "refunded": True,
-            "payment_intent": "pi_1",
+            "payment_intent": "pi_annual_1",
             "customer": "cus_1",
             "metadata": {"company_id": str(rig["a"])},
         },
     )
     assert (await _deliver(rig, refunded)).status_code == 200
     company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("free", "refunded")
+    # The refund alone ends nothing: Stripe's cancellation of the subscription (its own event) does.
+    assert (company["plan"], company["subscription_status"]) == ("premium_1y", "active")
     assert await _count(rig, REFUNDS_AUDIT) == 1
     assert (await _deliver(rig, refunded)).status_code == 200  # a replay changes nothing
     assert await _count(rig, REFUNDS_AUDIT) == 1
@@ -806,44 +691,6 @@ def _dispute(event_id: str, kind: str, payment_intent: str, status: str) -> dict
     )
 
 
-async def test_a_lost_dispute_ends_a_ten_year_plan_and_a_late_purchase_cannot_restore_it(
-    rig: dict[str, Any], fake: FakeStripe
-) -> None:
-    await _start_ten_year(rig, fake, days_ago=30)
-    fake.payment_intents["pi_1"] = {"customer": "cus_1", "metadata": {"company_id": str(rig["a"])}}
-
-    opened = _dispute("evt_dispute_open", "charge.dispute.created", "pi_1", "needs_response")
-    assert (await _deliver(rig, opened)).status_code == 200
-    company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("premium_3y_once", "active")
-
-    lost = _dispute("evt_dispute_lost", "charge.dispute.closed", "pi_1", "lost")
-    assert (await _deliver(rig, lost)).status_code == 200
-    company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("free", "disputed")
-    assert await _actions(rig, DISPUTE_AUDIT) == ["billing.dispute_opened", "billing.dispute_lost"]
-    assert (await _deliver(rig, lost)).status_code == 200  # a replay changes nothing
-    assert await _actions(rig, DISPUTE_AUDIT) == ["billing.dispute_opened", "billing.dispute_lost"]
-
-    # The purchase event arriving again later (a new delivery id) does not bring the plan back.
-    late = _event(
-        "evt_late_purchase",
-        "checkout.session.completed",
-        {
-            "object": "checkout.session",
-            "mode": "payment",
-            "payment_status": "paid",
-            "payment_intent": "pi_1",
-            "customer": "cus_1",
-            "metadata": {"company_id": str(rig["a"]), "plan": "premium_3y_once"},
-        },
-    )
-    assert (await _deliver(rig, late)).status_code == 200
-    company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("free", "disputed")
-    assert not [r for r in fake.requests if r.url.path == "/v1/refunds"]
-
-
 async def test_a_lost_dispute_ends_an_annual_subscription_now(
     rig: dict[str, Any], fake: FakeStripe
 ) -> None:
@@ -873,12 +720,15 @@ async def test_a_lost_dispute_ends_an_annual_subscription_now(
 async def test_a_dispute_we_win_keeps_the_plan(
     rig: dict[str, Any], fake: FakeStripe, status: str
 ) -> None:
-    await _start_ten_year(rig, fake, days_ago=30)
-    fake.payment_intents["pi_1"] = {"customer": "cus_1", "metadata": {"company_id": str(rig["a"])}}
-    closed = _dispute("evt_dispute_won", "charge.dispute.closed", "pi_1", status)
+    await _start_annual(rig, fake, days_ago=30)
+    fake.payment_intents["pi_annual_1"] = {
+        "customer": "cus_1",
+        "metadata": {"company_id": str(rig["a"])},
+    }
+    closed = _dispute("evt_dispute_won", "charge.dispute.closed", "pi_annual_1", status)
     assert (await _deliver(rig, closed)).status_code == 200
     company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("premium_3y_once", "active")
+    assert (company["plan"], company["subscription_status"]) == ("premium_1y", "active")
     assert await _actions(rig, DISPUTE_AUDIT) == ["billing.dispute_closed"]
     assert [r.method for r in fake.requests] == ["GET"]  # only the payment was read
 
@@ -886,15 +736,15 @@ async def test_a_dispute_we_win_keeps_the_plan(
 async def test_a_dispute_for_another_customer_is_ignored(
     rig: dict[str, Any], fake: FakeStripe
 ) -> None:
-    await _start_ten_year(rig, fake, days_ago=30)
-    fake.payment_intents["pi_1"] = {
+    await _start_annual(rig, fake, days_ago=30)
+    fake.payment_intents["pi_annual_1"] = {
         "customer": "cus_other",
         "metadata": {"company_id": str(rig["a"])},
     }
-    lost = _dispute("evt_other_lost", "charge.dispute.closed", "pi_1", "lost")
+    lost = _dispute("evt_other_lost", "charge.dispute.closed", "pi_annual_1", "lost")
     assert (await _deliver(rig, lost)).status_code == 200
     company = await _company(rig)
-    assert (company["plan"], company["subscription_status"]) == ("premium_3y_once", "active")
+    assert (company["plan"], company["subscription_status"]) == ("premium_1y", "active")
 
 
 async def test_the_platform_takes_no_more_subscriptions_than_its_limit(
@@ -945,7 +795,7 @@ async def test_an_open_checkout_holds_its_place_until_it_ends(
     b = await rig["person"]("company_admin", rig["b"])
     await step_up(rig, b)
     fake.requests.clear()
-    full = await b.post(url, json={"plan": "premium_3y_once"})
+    full = await b.post(url, json={"plan": "premium_3y"})
     assert (full.status_code, full.json()["error"]["code"]) == (409, "SUBSCRIPTIONS_FULL")
     assert fake.requests == []
 
@@ -966,7 +816,7 @@ async def test_an_open_checkout_holds_its_place_until_it_ends(
         },
     )
     assert (await _deliver(rig, failed)).status_code == 200
-    assert (await b.post(url, json={"plan": "premium_3y_once"})).status_code == 200
+    assert (await b.post(url, json={"plan": "premium_3y"})).status_code == 200
 
 
 async def test_concurrent_checkouts_for_the_last_place_admit_exactly_one(
@@ -1009,29 +859,17 @@ def _paid_once(rig: dict[str, Any], event_id: str, intent: str, plan: str) -> di
     )
 
 
-async def test_renewing_by_hand_early_adds_the_new_term_after_the_current_end(
-    rig: dict[str, Any], fake: FakeStripe
+@pytest.mark.parametrize("plan", ["premium_1y", "premium_forever"])
+async def test_a_one_time_payment_buys_no_plan(
+    rig: dict[str, Any], fake: FakeStripe, plan: str
 ) -> None:
+    """Every plan is a subscription (OWN-6): a paid one-time Checkout, whatever plan it names,
+    changes nothing."""
     await _clear_events(rig)
-    started = datetime.fromtimestamp(START, UTC)
-    first = _paid_once(rig, "evt_once_1", "pi_once_1", "premium_1y_once")
-    assert (await _deliver(rig, first)).status_code == 200
-    assert (await _company(rig))["subscription_ends_at"] == started.replace(year=started.year + 1)
-    second = _paid_once(rig, "evt_once_2", "pi_once_2", "premium_1y_once")
-    assert (await _deliver(rig, second)).status_code == 200
+    paid = _paid_once(rig, f"evt_once_{plan}", f"pi_{plan}", plan)
+    assert (await _deliver(rig, paid)).status_code == 200
     company = await _company(rig)
-    assert company["plan"] == "premium_1y_once"
-    assert company["subscription_ends_at"] == started.replace(year=started.year + 2)
-    assert company["subscription_started_at"] == started  # still the first purchase
-
-
-async def test_a_payment_naming_no_known_plan_changes_nothing(
-    rig: dict[str, Any], fake: FakeStripe
-) -> None:
-    await _clear_events(rig)
-    forged = _paid_once(rig, "evt_bad_plan", "pi_bad", "premium_forever")
-    assert (await _deliver(rig, forged)).status_code == 200
-    assert (await _company(rig))["plan"] == "free"
+    assert (company["plan"], company["subscription_status"]) == ("free", None)
 
 
 async def test_basic_leaves_out_the_premium_areas_entirely(rig: dict[str, Any]) -> None:
