@@ -78,7 +78,13 @@ test("leave request, approval, calendar, profile adjustments and own cancellatio
   await review.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(review).toBeHidden();
   await expect(page.getByText("No requests awaiting your decision")).toBeVisible();
+  // The calendar's first load (this month) shows the page has hydrated. Typing a month before that
+  // is lost when React takes over the field, and February's calendar is then never asked for.
+  const firstLoad = page.waitForResponse(
+    (r) => r.url().includes("/leave/calendar?month=") && r.ok(),
+  );
   await page.goto("/leave");
+  await firstLoad;
   // Changing the month loads that month's calendar: wait for it, a busy CI runner can be slow.
   const february = page.waitForResponse(
     (r) => r.url().includes(`/leave/calendar?month=${YEAR}-02`) && r.ok(),

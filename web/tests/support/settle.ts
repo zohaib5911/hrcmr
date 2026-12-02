@@ -15,6 +15,9 @@ export async function settled(page: Page): Promise<void> {
       const running = document
         .getAnimations()
         .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        // Scroll-driven reveals (`reveal`) follow the scroll position, not time: one below the fold
+        // never "finishes" until it is scrolled to, so waiting for it would wait for ever.
+        .filter((animation) => animation.timeline instanceof DocumentTimeline)
         .filter((animation) => animation.playState !== "finished");
       await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
       // One more frame, so anything rendered meanwhile has started its own animation.
