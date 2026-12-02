@@ -88,9 +88,9 @@ test.describe("every token, in both themes", () => {
       const panel = page.getByTestId(`panel-${theme}`);
       const shown = (token: string) => panel.locator(`[data-token-value="${token}"]`);
       await expect(panel.locator("[data-token-value]")).toHaveCount(COLOUR_TOKENS.length);
-      await expect(shown("--bg")).toHaveText(theme === "light" ? "#F5F5F7" : "#000000");
+      await expect(shown("--bg")).toHaveText(theme === "light" ? "#F5F4FA" : "#0C0B14");
       await expect(shown("--fill-secondary")).toHaveText(
-        theme === "light" ? "rgba(120, 120, 128, 0.12)" : "rgba(120, 120, 128, 0.24)",
+        theme === "light" ? "rgba(108, 100, 150, 0.12)" : "rgba(140, 130, 190, 0.18)",
       );
       // A derived token shows its real result, not the formula.
       await expect(shown("--accent-text")).toHaveText(theme === "light" ? "#5D22B8" : "#A78BFA");
@@ -218,7 +218,7 @@ test.describe("choosing a theme", () => {
       await openDesign(page);
       expect(await rootState(page)).toEqual({
         attribute: null,
-        background: "rgb(0, 0, 0)",
+        background: "rgb(12, 11, 20)",
         scheme: "dark",
       });
     });
@@ -233,7 +233,7 @@ test.describe("choosing a theme", () => {
       await openDesign(page);
       expect(await rootState(page)).toEqual({
         attribute: "light",
-        background: "rgb(245, 245, 247)",
+        background: "rgb(245, 244, 250)",
         scheme: "light",
       });
     });
@@ -247,7 +247,7 @@ test.describe("choosing a theme", () => {
       await openDesign(page);
       expect(await rootState(page)).toMatchObject({
         attribute: "dark",
-        background: "rgb(0, 0, 0)",
+        background: "rgb(12, 11, 20)",
       });
     });
 
@@ -270,7 +270,7 @@ test.describe("choosing a theme", () => {
       await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
       expect(await rootState(page)).toMatchObject({
         attribute: "dark",
-        background: "rgb(0, 0, 0)",
+        background: "rgb(12, 11, 20)",
       });
       expect(await cookie()).toBe("dark");
 
