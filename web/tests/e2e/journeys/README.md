@@ -15,33 +15,33 @@ The Playwright setup creates its own throwaway API database, Redis database and 
 Each journey gets a separate company; role/visitor transitions use separate browser contexts.
 Required local services are Postgres test, Redis, Mailpit, RustFS and ClamAV (see the root compose file).
 
-| # | Spec | Journey and outcomes |
-| --- | --- | --- |
-| 1 | auth-flow | Signup, email confirmation, MFA sign-in/recovery and password reset |
-| 2 | subscription-onboarding | Free signup → blocked write → paid activation → first employee → scanned RTW → send follow-up reminder |
-| 3 | rtw | Conditional checks, explicit evidence selection, masked share code, correction and directory filters |
-| 4 | reminders | Draft, snooze, send once, sender history and employee received message |
-| 5 | leave-workspace | Request, approve, calendar, balance adjustments and own cancellation |
-| 6 | rota-workspace | Plan, publish, My Shifts, copy and confirmed clearing |
-| 7 | requisition-approval | Create, approve and confirmed cancellation |
-| 8 | candidate-rtw | Add candidate and record a check; missing evidence prevents verified status |
-| 9 | candidate-application | Apply an existing candidate, shortlist and inspect the pipeline |
-| 10 | careers | Open public posting → apply → interview/calendar/outcome → accepted offer → verified RTW → convert once; closed/missing links refused |
-| 11 | policies | Send policy, employee signature, admin receipt and employee forbidden admin view |
-| 12 | learning-player | Assign, saved progress, failed checks, pass, completion, certificate download and signed-out verification |
-| 13 | sponsorship-checker | SOC search, confirmation and PDF report |
-| 14 | account-deletion | Request, email code, seven-day schedule and withdrawal |
-| 15 | attendance-clock | Home clock-in, location consent, clock-out and manager approval |
-| 16 | attendance-batches | Invalid import preview, corrected import, bulk changes and export |
-| 17 | work-log | Daily record, explicit edit, reasoned correction and retained history |
-| 18 | company-documents | Real scanned upload, filter, download, edit and retained archive |
-| 19 | sponsor-documents | Explicit saves, versions, renewals and reasoned withdrawal |
-| 20 | reports | Queue worker-generated exports, download and persisted recent jobs |
-| 21 | organogram | Search, inspector, list and PDF agreement |
-| 22 | leave-year-end | Preview carry-over, exception and committed year-end |
-| 23 | leave-settings | Verified defaults, saved settings and leave-type lifecycle |
-| 24 | rota-settings | Overnight shifts, late policy and regular days off |
-| 25 | dashboard | Permission-aware cards and persisted checklist dismissal |
+| #   | Spec                    | Journey and outcomes                                                                                                                  |
+| --- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | auth-flow               | Signup, email confirmation, MFA sign-in/recovery and password reset                                                                   |
+| 2   | subscription-onboarding | Free signup → blocked write → paid activation → first employee → scanned RTW → send follow-up reminder                                |
+| 3   | rtw                     | Conditional checks, explicit evidence selection, masked share code, correction and directory filters                                  |
+| 4   | reminders               | Draft, snooze, send once, sender history and employee received message                                                                |
+| 5   | leave-workspace         | Request, approve, calendar, balance adjustments and own cancellation                                                                  |
+| 6   | rota-workspace          | Plan, publish, My Shifts, copy and confirmed clearing                                                                                 |
+| 7   | requisition-approval    | Create, approve and confirmed cancellation                                                                                            |
+| 8   | candidate-rtw           | Add candidate and record a check; missing evidence prevents verified status                                                           |
+| 9   | candidate-application   | Apply an existing candidate, shortlist and inspect the pipeline                                                                       |
+| 10  | careers                 | Open public posting → apply → interview/calendar/outcome → accepted offer → verified RTW → convert once; closed/missing links refused |
+| 11  | policies                | Send policy, employee signature, admin receipt and employee forbidden admin view                                                      |
+| 12  | learning-player         | Assign, saved progress, failed checks, pass, completion, certificate download and signed-out verification                             |
+| 13  | sponsorship-checker     | SOC search, confirmation and PDF report                                                                                               |
+| 14  | account-deletion        | Request, email code, seven-day schedule and withdrawal                                                                                |
+| 15  | attendance-clock        | Home clock-in, location consent, clock-out and manager approval                                                                       |
+| 16  | attendance-batches      | Invalid import preview, corrected import, bulk changes and export                                                                     |
+| 17  | work-log                | Daily record, explicit edit, reasoned correction and retained history                                                                 |
+| 18  | company-documents       | Real scanned upload, filter, download, edit and retained archive                                                                      |
+| 19  | sponsor-documents       | Explicit saves, versions, renewals and reasoned withdrawal                                                                            |
+| 20  | reports                 | Queue worker-generated exports, download and persisted recent jobs                                                                    |
+| 21  | organogram              | Search, inspector, list and PDF agreement                                                                                             |
+| 22  | leave-year-end          | Preview carry-over, exception and committed year-end                                                                                  |
+| 23  | leave-settings          | Verified defaults, saved settings and leave-type lifecycle                                                                            |
+| 24  | rota-settings           | Overnight shifts, late policy and regular days off                                                                                    |
+| 25  | dashboard               | Permission-aware cards and persisted checklist dismissal                                                                              |
 
 ## External boundaries
 
