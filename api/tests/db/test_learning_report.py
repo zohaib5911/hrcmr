@@ -4,7 +4,7 @@ filters; the export opens; the overdue job flips and notifies once; an employee 
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,8 @@ from tests.db.test_employee_documents import rig as rig
 API = "/api/v1"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "courses"
 SLUG = "e2e-test-course"
+# A due date that is always ahead, so these assignments stay "not started", never "overdue".
+DUE = (datetime.now(UTC) + timedelta(days=365)).date().isoformat()
 
 
 async def _course(rig: dict[str, Any]) -> str:
@@ -82,7 +84,7 @@ async def test_scopes_never_duplicate_and_the_report_filters_and_exports(
             "course_ids": [course],
             "scope": "departments",
             "department_ids": [kitchen],
-            "due_on": "2026-12-01",
+            "due_on": DUE,
         },
     )
     assert by_department.status_code == 201, by_department.text
@@ -93,13 +95,13 @@ async def test_scopes_never_duplicate_and_the_report_filters_and_exports(
             "course_ids": [course],
             "scope": "departments",
             "department_ids": [kitchen],
-            "due_on": "2026-12-01",
+            "due_on": DUE,
         },
     )
     assert again.json() == {"created": 0, "already_assigned": 2}  # assigning twice adds nothing
 
     everyone = await admin.post(
-        base, json={"course_ids": [course], "scope": "everyone", "due_on": "2026-12-01"}
+        base, json={"course_ids": [course], "scope": "everyone", "due_on": DUE}
     )
     assert everyone.status_code == 201, everyone.text
     total_people = everyone.json()["created"] + everyone.json()["already_assigned"]
@@ -112,7 +114,7 @@ async def test_scopes_never_duplicate_and_the_report_filters_and_exports(
             "course_ids": [course],
             "scope": "named",
             "employee_ids": [host],
-            "due_on": "2026-12-01",
+            "due_on": DUE,
         },
     )
     assert named.json() == {"created": 0, "already_assigned": 1}
@@ -123,7 +125,7 @@ async def test_scopes_never_duplicate_and_the_report_filters_and_exports(
             "course_ids": [course],
             "scope": "departments",
             "department_ids": [],
-            "due_on": "2026-12-01",
+            "due_on": DUE,
         },
     )
     assert refused.status_code == 422, refused.text
@@ -234,7 +236,7 @@ async def test_a_new_assignment_tells_the_person_once(rig: dict[str, Any]) -> No
         "course_ids": [course],
         "scope": "named",
         "employee_ids": [mine],
-        "due_on": "2026-12-01",
+        "due_on": DUE,
     }
     first = await admin.post(API + "/learning/assignments", json=body)
     assert first.status_code == 201, first.text
