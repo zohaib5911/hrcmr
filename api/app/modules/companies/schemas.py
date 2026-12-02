@@ -17,6 +17,7 @@ from pydantic import (
 )
 
 from app.core.schemas import RequestModel
+from app.modules.billing.plans import CompanyPlan
 from app.modules.companies.reference import LEGAL_STRUCTURES, SECTORS, TRADING_PERIODS
 
 
@@ -34,7 +35,7 @@ LegalStructure = Annotated[str, _one_of(LEGAL_STRUCTURES, "legal structures")]
 TradingPeriod = Annotated[str, _one_of(TRADING_PERIODS, "trading periods")]
 Sector = Annotated[str, _one_of(SECTORS, "sectors")]
 BankHolidayRegion = Literal["england-and-wales", "scotland", "northern-ireland"]
-Plan = Literal["free", "annual", "ten_year"]
+Plan = CompanyPlan
 
 _PHONE = re.compile(r"[0-9 ()+\-]{6,25}")
 _NUMBER = re.compile(r"[A-Z0-9]{8}")

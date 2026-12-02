@@ -172,7 +172,7 @@ def _plan_route(app: FastAPI, owner_url: str) -> None:
             async with engine.begin() as c:
                 changed = await c.execute(
                     text(
-                        "update companies set plan = 'annual', subscription_status = 'active' "
+                        "update companies set plan = 'premium_1y', subscription_status = 'active' "
                         "where id in (select m.company_id from memberships m "
                         "join users u on u.id = m.user_id where u.email = :e)"
                     ),

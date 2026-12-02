@@ -985,7 +985,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel Plan
-         * @description Cancels an annual plan's renewal: access continues to the end of the paid term, with no
+         * @description Cancels a renewing plan's renewal: access continues to the end of the paid term, with no
          *     refund. A 10-year plan never renews, so there is nothing to cancel.
          */
         post: operations["billing_cancel_plan"];
@@ -6905,14 +6905,26 @@ export interface components {
             payment_grace_ends_at: string | null;
             /** Payments Enabled */
             payments_enabled: boolean;
-            /** Plan */
-            plan: string;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
+            /** Renews */
+            renews: boolean;
+            /** Simulated Checkout */
+            simulated_checkout: boolean;
             /** Started At */
             started_at: string | null;
             /** Subscription Status */
             subscription_status: string | null;
             /** Support Email */
             support_email: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "free" | "basic" | "premium";
         };
         /** Body_attendance_preview */
         Body_attendance_preview: {
@@ -7646,7 +7658,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "annual" | "ten_year";
+            plan: "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
         };
         /** ClearWeek */
         ClearWeek: {
@@ -7836,7 +7848,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "free" | "annual" | "ten_year";
+            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
             /** Previous Company Name */
             previous_company_name: string | null;
             /** Registered Number */
@@ -8008,7 +8020,7 @@ export interface components {
              * Plan
              * @enum {string}
              */
-            plan: "free" | "annual" | "ten_year";
+            plan: "free" | "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_1y_once" | "premium_3y" | "premium_3y_once";
             /**
              * Role
              * @enum {string}

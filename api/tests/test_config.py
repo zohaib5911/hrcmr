@@ -9,6 +9,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from app.core.config import AppEnv, Settings
+from app.modules.billing.plans import PLAN_KEYS
 from tests.support import build_settings
 
 # Every field that is a secret, with a unique sentinel so any leak is easy to spot.
@@ -49,10 +50,9 @@ DEPLOYED_EXTRAS: dict[str, Any] = {
     "email_reply_to": "support@example.com",
     "support_email": "support@example.com",
     "anthropic_api_key": "anthropic",
-    "stripe_secret_key": "stripe",
+    "stripe_secret_key": "rk_live_x",
     "stripe_webhook_secret": "webhook",
-    "stripe_price_annual": "price_annual",
-    "stripe_price_ten_year": "price_ten",
+    **{f"stripe_price_{key}": f"price_{key}" for key in PLAN_KEYS},
     "turnstile_secret_key": "turnstile",
 }
 
@@ -248,9 +248,26 @@ def test_deployed_environments_fail_closed_naming_variables_not_values(env: str)
     assert sentinel not in message
 
 
+def deployed(env: str, **overrides: Any) -> dict[str, Any]:
+    """Everything a deployed environment needs; staging takes a Stripe test key."""
+    key = "rk_test_x" if env == "staging" else "rk_live_x"
+    return {**DEPLOYED_EXTRAS, "stripe_secret_key": key, **overrides}
+
+
 @pytest.mark.parametrize("env", ["staging", "production"])
 def test_deployed_environments_start_when_everything_is_present(env: str) -> None:
-    assert build_settings(app_env=env, **DEPLOYED_EXTRAS).app_env.is_deployed
+    assert build_settings(app_env=env, **deployed(env)).app_env.is_deployed
+
+
+@pytest.mark.parametrize("key", ["sk_test_x", "rk_test_x"])
+def test_production_refuses_a_stripe_test_key_so_test_cards_never_buy_a_plan(key: str) -> None:
+    with pytest.raises(ValidationError, match="refuses a Stripe TEST key"):
+        build_settings(app_env="production", **deployed("production", stripe_secret_key=key))
+
+
+def test_staging_refuses_a_live_stripe_key() -> None:
+    with pytest.raises(ValidationError, match="needs a Stripe TEST key"):
+        build_settings(app_env="staging", **deployed("staging", stripe_secret_key="rk_live_x"))
 
 
 def test_one_missing_deployed_variable_is_named() -> None:
@@ -267,8 +284,8 @@ def test_local_and_test_do_not_need_third_party_accounts() -> None:
 
 
 def test_docs_are_off_when_deployed() -> None:
-    assert build_settings(app_env="production", **DEPLOYED_EXTRAS).docs_enabled is False
-    assert build_settings(app_env="staging", **DEPLOYED_EXTRAS).docs_enabled is False
+    assert build_settings(app_env="production", **deployed("production")).docs_enabled is False
+    assert build_settings(app_env="staging", **deployed("staging")).docs_enabled is False
 
 
 def test_settings_are_immutable() -> None:

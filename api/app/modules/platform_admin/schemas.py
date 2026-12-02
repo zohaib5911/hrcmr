@@ -19,9 +19,9 @@ class MetricsOut(BaseModel):
     signups_24h: int
     signups_7d: int
     companies_active: int
-    plans_active: dict[str, int]  # active companies by plan: free, annual, ten_year
+    plans_active: dict[str, int]  # active companies by plan (billing/plans.py), and free
     paid_entitled: int  # active paid companies that may use the product now (plan 8.16)
-    mrr_pence: int  # annual entitled companies at £50 a year, per month (10-year is one-off)
+    mrr_pence: int  # renewing plans' list price per month; plans paid once are not recurring
     arr_pence: int  # the same, per year
     churn_30d: int  # paid plans that ended in the last 30 days
     refunds_30d: int  # Stripe refunds recorded in the last 30 days
@@ -116,8 +116,8 @@ class SubscriptionRow(BaseModel):
     id: uuid.UUID
     company_id: uuid.UUID
     company_name: str
-    plan: str  # annual | ten_year
-    status: str  # Stripe's status for an annual plan; active or refunded for a 10-year payment
+    plan: str  # a plan key (billing/plans.py)
+    status: str  # Stripe's status for a renewing plan; active or refunded for a plan paid once
     created_at: datetime
     current_period_end: datetime | None
     cancel_at: datetime | None

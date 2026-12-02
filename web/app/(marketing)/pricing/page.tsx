@@ -5,51 +5,46 @@ import type { Metadata } from "next";
 import { brand } from "@brand";
 
 import { Faq } from "@/components/marketing/faq";
-import { HeadcountSlider, PricingCards } from "@/components/marketing/pricing";
+import { PlanPicker } from "@/components/marketing/plan-picker";
 import { CtaBand, Hero, Section, SectionHeading } from "@/components/marketing/sections";
-import { PRICING, pounds } from "@/lib/marketing-pricing";
 import { SIGN_UP } from "@/lib/marketing-nav";
+import { PRICES, money } from "@/lib/plans";
 
 export const metadata: Metadata = pageMetadata(
   "/pricing",
   "Pricing",
-  `Two simple plans for ${brand.name}: an annual plan you can stop renewing at any time, or one payment for ten years.`,
+  `${brand.name} Basic from ${money(PRICES.basicMonthly)} a month, or Premium with everything for sponsor licence holders. Unlimited employees on every plan.`,
 );
-
-const INCLUDED = [
-  "One price, whatever your headcount",
-  "Sponsor compliance reminders and reporting duties",
-  "Right to work records",
-  "Leave, attendance and rota",
-  "Documents, policies and learning",
-  "Recruitment and a public careers page",
-  "Email support",
-] as const;
 
 const FAQ = [
   {
-    question: "Why is it so cheap?",
+    question: "What is the difference between Basic and Premium?",
     answer:
-      "We keep the product small and focused, we do not run a sales team, and we would rather have many small employers than a few large ones. The price does not change with the number of people you employ.",
+      "Basic covers everyday HR: employee records, documents, leave, attendance, rota and right to work checks. Premium adds everything a sponsor licence holder needs: the sponsor dashboard and reminders, reporting duties with their deadlines, an audit-ready sponsor file, the job code checker, recruitment, policies, training and reports.",
+  },
+  {
+    question: "Can I try it before I pay?",
+    answer:
+      "Yes. Create your account for free and look around. To add your team and keep records, choose a plan.",
   },
   {
     question: "Does the price depend on how many people I employ?",
-    answer: "No. Each plan has one price, so the price per person falls as you grow.",
+    answer: "No. Every plan has unlimited employees, so the price per person falls as you grow.",
   },
   {
-    question: "What does the free plan include?",
+    question: "How do the 1 year and 3 year plans renew?",
     answer:
-      "You can set up your company and look around. To add people and keep records you need a paid plan.",
+      "You choose when you buy. Renew automatically and the plan carries on at the end of each term until you cancel. Or pay once: the plan runs for the term you paid for, and you can pay for the next term from your billing page in the last 60 days. The new term starts when the current one ends, so you never lose a day.",
   },
   {
-    question: "How does cancelling work?",
+    question: "Can I cancel?",
     answer:
-      "Cancel the annual plan at any time and it will not renew: you keep full access until the end of the year you paid for. The 10 year plan is a single payment that never renews. Payments are not refunded when you cancel.",
+      "Yes, from your billing page at any time. A plan that renews automatically stops renewing, and you keep full access until the end of the period you have paid for. Payments are not refunded.",
   },
   {
-    question: "What happens when the plan ends?",
+    question: "What happens when a plan ends?",
     answer:
-      "Your account becomes read-only. You can still view and export everything. Renew to start editing again.",
+      "Your account becomes read-only. You can still see and export everything. Choose a plan to start editing again.",
   },
   {
     question: "Do prices include VAT?",
@@ -62,48 +57,13 @@ export default function PricingPage() {
     <>
       <Hero
         eyebrow="Pricing"
-        title="Two plans. No surprises."
-        lead="One price whatever your headcount. Stop renewing the annual plan whenever you like."
+        title="Simple plans. Every employee included."
+        lead="Start free and look around. Choose Basic for everyday HR, or Premium when you hold a sponsor licence."
       />
       <Section tone="page" label="Plans" className="pt-0 md:pt-0">
-        <PricingCards
-          plans={[
-            {
-              id: "annual",
-              name: "Annual",
-              price: pounds(PRICING.annual.amount),
-              cadence: "a year",
-              description: "Pay each year and stop whenever you like.",
-              features: INCLUDED,
-              action: { label: SIGN_UP.label, href: SIGN_UP.href, variant: "tinted" },
-            },
-            {
-              id: "ten-year",
-              name: "10 year",
-              price: pounds(PRICING.tenYear.amount),
-              cadence: "once, for ten years",
-              description: "Pay once and stop thinking about it.",
-              features: INCLUDED,
-              action: { label: SIGN_UP.label, href: SIGN_UP.href },
-              highlighted: true,
-            },
-          ]}
-        />
+        <PlanPicker action={{ kind: "link", href: SIGN_UP.href, label: SIGN_UP.label }} />
       </Section>
-      <Section tone="raised" label="Price per person">
-        <SectionHeading
-          title="The more people, the less each costs"
-          lead="Drag the slider to see the price per person, per year."
-          className="mb-10"
-        />
-        <HeadcountSlider
-          plans={[
-            { id: "annual", name: "Annual", ...PRICING.annual },
-            { id: "ten-year", name: "10 year", ...PRICING.tenYear },
-          ]}
-        />
-      </Section>
-      <Section tone="page" id="faq">
+      <Section tone="raised" id="faq">
         <SectionHeading title="Questions about pricing" className="mb-10" />
         <Faq items={FAQ} />
         <StructuredData
@@ -119,8 +79,8 @@ export default function PricingPage() {
         />
       </Section>
       <CtaBand
-        title="Start with the free plan"
-        lead="Upgrade when you are ready."
+        title="Start free today"
+        lead="Set up your company in two minutes. Choose a plan when you are ready."
         actions={[{ label: SIGN_UP.label, href: SIGN_UP.href }]}
       />
     </>

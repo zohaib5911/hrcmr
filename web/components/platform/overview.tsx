@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { KpiCard } from "@/components/ui/kpi-card";
 import type { components } from "@/lib/api/client";
+import { PLAN_LABELS, type PlanId } from "@/components/app/shell-types";
 
 export type PlatformMetrics = components["schemas"]["MetricsOut"];
 
@@ -45,9 +46,7 @@ export function PlatformOverview({
           <KpiCard
             label="Plans"
             value={Object.values(metrics.plans_active).reduce((a, b) => a + b, 0)}
-            subLabel={Object.entries(metrics.plans_active)
-              .map(([plan, n]) => `${plan}: ${n}`)
-              .join(" · ")}
+            subLabel={byTier(metrics.plans_active)}
           />
           <KpiCard label="Paid and entitled" value={metrics.paid_entitled} />
           <KpiCard
@@ -76,4 +75,14 @@ export function PlatformOverview({
       </nav>
     </>
   );
+}
+
+/** "Free 8 · Basic 0 · Premium 4": companies by what their plan includes. */
+function byTier(plans: Record<string, number>): string {
+  const totals = new Map<string, number>();
+  for (const [plan, count] of Object.entries(plans)) {
+    const label = plan in PLAN_LABELS ? PLAN_LABELS[plan as PlanId] : plan;
+    totals.set(label, (totals.get(label) ?? 0) + count);
+  }
+  return [...totals].map(([label, count]) => `${label} ${count}`).join(" · ");
 }

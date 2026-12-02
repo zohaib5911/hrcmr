@@ -116,8 +116,12 @@ ANTHROPIC_MODEL_MAIN            claude-sonnet-5-5                               
 ANTHROPIC_MODEL_FAST            claude-haiku-5-5                                   [PUBLIC]
 STRIPE_SECRET_KEY               RESTRICTED key rk_test_... / rk_live_... (see 5.4)  [SECRET]
 STRIPE_WEBHOOK_SECRET           whsec_... from the webhook endpoint                [SECRET]
-STRIPE_PRICE_ANNUAL             price_... (GBP 50 / year, recurring)               [PUBLIC]
-STRIPE_PRICE_TEN_YEAR           price_... (GBP 240, one-time)                      [PUBLIC]
+STRIPE_PRICE_BASIC_MONTHLY      price_... (GBP 19.90 / month, recurring)           [PUBLIC]
+STRIPE_PRICE_PREMIUM_MONTHLY    price_... (GBP 29.90 / month, recurring)           [PUBLIC]
+STRIPE_PRICE_PREMIUM_1Y         price_... (GBP 199.90 / year, recurring)           [PUBLIC]
+STRIPE_PRICE_PREMIUM_1Y_ONCE    price_... (GBP 199.90, one-time)                   [PUBLIC]
+STRIPE_PRICE_PREMIUM_3Y         price_... (GBP 549.90 / 3 years, recurring)        [PUBLIC]
+STRIPE_PRICE_PREMIUM_3Y_ONCE    price_... (GBP 549.90, one-time)                   [PUBLIC]
 TURNSTILE_SECRET_KEY            from Cloudflare Turnstile                          [SECRET]
 COMPANIES_HOUSE_API_KEY         from Companies House developer hub (optional)      [SECRET]
 REGISTER_BULK_MATCH_ENABLED    false by default; optional register bulk CSV match (no key)
@@ -220,8 +224,13 @@ Admin SSR ingress contract (required before enabling admin pages):
 ---- 5.4 Stripe ------------------------------------------------------------------------------
 [ ] Complete business verification (UK). Set statement descriptor (e.g. "BRAND HR").
 [ ] Products (create in TEST mode first, then again in LIVE mode):
-      Product "Annual plan"  -> Price GBP 50.00, recurring yearly          -> STRIPE_PRICE_ANNUAL
-      Product "10-year plan" -> Price GBP 240.00, one-time                 -> STRIPE_PRICE_TEN_YEAR
+      Product "Basic"   -> Price GBP 19.90, recurring monthly          -> STRIPE_PRICE_BASIC_MONTHLY
+      Product "Premium" -> Price GBP 29.90, recurring monthly          -> STRIPE_PRICE_PREMIUM_MONTHLY
+                        -> Price GBP 199.90, recurring yearly          -> STRIPE_PRICE_PREMIUM_1Y
+                        -> Price GBP 199.90, one-time                  -> STRIPE_PRICE_PREMIUM_1Y_ONCE
+                        -> Price GBP 549.90, recurring every 3 years   -> STRIPE_PRICE_PREMIUM_3Y
+                        -> Price GBP 549.90, one-time                  -> STRIPE_PRICE_PREMIUM_3Y_ONCE
+      Production refuses test keys (sk_test_/rk_test_); staging must use them.
 [ ] Tax: decide on VAT (if VAT registered, enable Stripe Tax or set tax rates) - ask your accountant.
 [ ] Customer portal settings: allow update payment method + view invoices; DISABLE cancel in portal
     (cancellation happens in our app: it stops renewal, and payments are never refunded).

@@ -10,6 +10,7 @@ import { FilterDate } from "@/components/platform/filter-date";
 import { TextField } from "@/components/ui/text-field";
 import type { components } from "@/lib/api/client";
 import { formatUk } from "@/lib/ui/dates";
+import { PLAN_INFO, planLabel, type PlanKey } from "@/lib/plans";
 
 export type CompanyFilters = {
   q?: string;
@@ -44,8 +45,11 @@ export function CompaniesList({
         <Select label="Plan" name="plan" defaultValue={filters.plan ?? ""}>
           <option value="">All plans</option>
           <option value="free">Free</option>
-          <option value="annual">Annual</option>
-          <option value="ten_year">Ten year</option>
+          {(Object.keys(PLAN_INFO) as PlanKey[]).map((key) => (
+            <option key={key} value={key}>
+              {planLabel(key)}
+            </option>
+          ))}
         </Select>
         <Select label="Status" name="status" defaultValue={filters.status ?? ""}>
           <option value="">All statuses</option>
@@ -82,7 +86,7 @@ export function CompaniesList({
                         </a>
                         <p className="text-callout text-label">{c.contact_email ?? c.slug}</p>
                         <p className="text-footnote text-label-secondary">
-                          {c.plan} · {c.members} people · Created{" "}
+                          {planLabel(c.plan)} · {c.members} people · Created{" "}
                           {formatUk(c.created_at.slice(0, 10))}
                         </p>
                       </div>

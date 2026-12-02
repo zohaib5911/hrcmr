@@ -26,7 +26,7 @@ async def paid(database: DatabaseUnderTest) -> None:
     owner = engine_for(database.owner_url, poolclass=NullPool)
     async with owner.begin() as connection:
         await connection.execute(
-            text("update companies set plan = 'annual', subscription_status = 'active'")
+            text("update companies set plan = 'premium_1y', subscription_status = 'active'")
         )
     await owner.dispose()
 

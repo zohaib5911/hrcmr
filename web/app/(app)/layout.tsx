@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         companies={open.map((company) => ({
           id: company.company_id,
           name: company.company_name,
-          plan: company.plan === "ten_year" ? "ten-year" : company.plan,
+          plan: company.plan,
         }))}
       />
     );

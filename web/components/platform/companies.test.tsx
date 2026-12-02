@@ -16,7 +16,7 @@ const company: components["schemas"]["CompanyDetailOut"] = {
   slug: "acme",
   contact_email: "hello@example.test",
   status: "active",
-  plan: "annual",
+  plan: "premium_1y",
   subscription_status: "active",
   subscription_ends_at: null,
   created_at: "2026-01-01T00:00:00Z",
@@ -174,7 +174,7 @@ describe("companies search", () => {
     render(
       <CompaniesList
         data={{ items: [company], total: 30 }}
-        filters={{ q: "Acme", plan: "annual", offset: 0 }}
+        filters={{ q: "Acme", plan: "premium_1y", offset: 0 }}
       />,
     );
     expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute(
@@ -183,9 +183,9 @@ describe("companies search", () => {
     );
     expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
-      "/companies?q=Acme&plan=annual&offset=25",
+      "/companies?q=Acme&plan=premium_1y&offset=25",
     );
-    expect(screen.getByLabelText("Plan")).toHaveValue("annual");
+    expect(screen.getByLabelText("Plan")).toHaveValue("premium_1y");
   });
   it("shows an empty result", () => {
     render(<CompaniesList data={{ items: [], total: 0 }} filters={{ offset: 0 }} />);

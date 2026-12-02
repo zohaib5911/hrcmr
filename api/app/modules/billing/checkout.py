@@ -16,6 +16,7 @@ from sqlalchemy import func, or_, select
 from app.core.errors import AppError
 from app.integrations.stripe import StripeError
 from app.modules.billing.models import CheckoutAttempt
+from app.modules.billing.plans import is_one_off
 from app.modules.billing.service import BILLING_PAGE, LIVE_STATUSES
 from app.modules.companies.models import Company
 
@@ -25,6 +26,9 @@ if TYPE_CHECKING:
 
 SUBSCRIPTION_LIMIT = 2000  # the owner's ceiling for the whole platform (decided 2026-11-25)
 RESERVATION = timedelta(hours=24)  # as long as a Stripe Checkout session can stay open
+# A plan paid once may be paid again (renewed by hand) in its last 60 days; the new term starts
+# when the current one ends.
+RENEWAL_WINDOW = timedelta(days=60)
 
 
 def _pending() -> AppError:
@@ -35,18 +39,28 @@ def _pending() -> AppError:
     )
 
 
-async def _lock_company(access: Access) -> Company:
+def renewing_by_hand(company: Company, plan: str, now: datetime) -> bool:
+    """A live plan paid once, near its end, being paid again for another term paid once."""
+    return (
+        is_one_off(company.plan)
+        and is_one_off(plan)
+        and company.subscription_ends_at is not None
+        and company.subscription_ends_at - now <= RENEWAL_WINDOW
+    )
+
+
+async def _lock_company(access: Access, plan: str) -> Company:
     company = await access.db.get(
         Company, access.company_id, with_for_update=True, populate_existing=True
     )
     if company is None or company.status != "active":
         raise AppError("ACCOUNT_SUSPENDED", "This account is not active.", status_code=403)
+    now = datetime.now(UTC)
     if (
         company.plan != "free"
         and company.subscription_status in LIVE_STATUSES
-        and (
-            company.subscription_ends_at is None or company.subscription_ends_at > datetime.now(UTC)
-        )
+        and (company.subscription_ends_at is None or company.subscription_ends_at > now)
+        and not renewing_by_hand(company, plan, now)
     ):
         raise AppError(
             "PLAN_ALREADY_ACTIVE",
@@ -124,7 +138,7 @@ def _open_url(live: dict[str, Any]) -> str:
 
 async def start(access: Access, stripe: Stripe, plan: str, origin: str) -> str:
     db = access.db
-    company = await _lock_company(access)
+    company = await _lock_company(access, plan)
     attempt = await db.scalar(select(CheckoutAttempt).where(CheckoutAttempt.closed_at.is_(None)))
     if attempt is not None:
         live = await _provider_session(access, stripe, attempt)
@@ -169,8 +183,40 @@ async def start(access: Access, stripe: Stripe, plan: str, origin: str) -> str:
     ident = attempt.id
     # The reservation survives a crash between Stripe accepting it and the response being saved.
     await db.commit()
-    await _lock_company(access)
+    await _lock_company(access, plan)
     attempt = await db.get(CheckoutAttempt, ident, populate_existing=True)
     if attempt is None or attempt.closed_at is not None:
         raise _pending()
     return _open_url(await _provider_session(access, stripe, attempt))
+
+
+async def simulate(access: Access, plan: str) -> None:
+    """Development only (the router checks): switch the plan on as if Stripe had confirmed it, with
+    the same rules as a real purchase (one live plan, the platform cap, renewing by hand). Renewing
+    plans get one term; Stripe would move them on, here they simply end."""
+    from app.modules.billing.plans import PLANS
+    from app.modules.billing.service import plus_term
+
+    db = access.db
+    company = await _lock_company(access, plan)
+    await _take_place(access, company)
+    now = datetime.now(UTC)
+    start = now
+    if renewing_by_hand(company, plan, now) and company.subscription_ends_at is not None:
+        start = company.subscription_ends_at
+    before = {"plan": company.plan, "subscription_status": company.subscription_status}
+    if company.plan == "free" or company.subscription_status not in LIVE_STATUSES:
+        company.subscription_started_at = now
+    company.plan = plan
+    company.subscription_status = "active"
+    company.subscription_ends_at = plus_term(start, PLANS[plan])
+    company.payment_grace_ends_at = None
+    company.checkout_reserved_until = None
+    await access.audit(
+        "billing.plan_purchased",
+        entity_type="company",
+        entity_id=company.id,
+        before=before,
+        after={"plan": plan, "simulated": True},
+    )
+    await db.commit()

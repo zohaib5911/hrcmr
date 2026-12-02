@@ -302,7 +302,7 @@ async def test_the_executor_deletes_only_the_due_company_and_keeps_a_stub(
         )
         await c.execute(
             text(
-                "update companies set plan = 'annual', subscription_status = 'active', "
+                "update companies set plan = 'premium_1y', subscription_status = 'active', "
                 "stripe_subscription_id = :s, stripe_customer_id = :k where id = :c"
             ),
             {
@@ -314,7 +314,7 @@ async def test_the_executor_deletes_only_the_due_company_and_keeps_a_stub(
         await c.execute(
             text(
                 "insert into subscriptions (company_id, plan, status, stripe_subscription_id) "
-                "select id, 'annual', 'active', stripe_subscription_id from companies where id = :c"
+                "select id, 'premium_1y', 'active', stripe_subscription_id from companies where id = :c"
             ),
             {"c": rig["a"]},
         )
@@ -511,7 +511,7 @@ async def test_persistent_failures_ahead_do_not_starve_a_healthy_purge(
             await c.execute(
                 text(
                     "insert into companies (id, name, slug, plan, subscription_status) "
-                    "values (:c, :n, :n, 'annual', 'active')"
+                    "values (:c, :n, :n, 'premium_1y', 'active')"
                 ),
                 {"c": company, "n": f"stuck-{company.hex[:12]}"},
             )
