@@ -72,7 +72,8 @@ test("the keyboard reaches every control on the sign-in page in reading order", 
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const reached: string[] = [];
-  for (let step = 0; step < 10; step++) {
+  // Every control once, in order: one press past the last would wrap back to the browser chrome.
+  for (let step = 0; step < 8; step++) {
     await page.keyboard.press("Tab");
     reached.push(
       await page.evaluate(() => {
@@ -98,5 +99,6 @@ test("the keyboard reaches every control on the sign-in page in reading order", 
     "Show password",
     "Forgot password?",
     "Sign in",
+    "Create your company account",
   ]);
 });
