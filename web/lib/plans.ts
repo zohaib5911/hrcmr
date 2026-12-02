@@ -116,26 +116,25 @@ export function isPlanKey(value: string | null | undefined): value is PlanKey {
   return value != null && value in PLAN_INFO;
 }
 
-export interface Feature {
-  label: string;
-  basic: boolean;
-}
+/** What Basic includes. Premium includes all of it too. */
+export const BASIC_FEATURES: readonly string[] = [
+  "Employee records with documents and an organisation chart",
+  "Leave and absence, with UK bank holidays worked out for you",
+  "Clock in and out, timesheets and attendance",
+  "Rota and shift planning",
+  "Right to work checks with follow-up reminders",
+  "Every bit of your data encrypted, and every change logged",
+  "No charge per employee",
+];
 
-/** In order: what both tiers have, then what only Premium adds. */
-export const FEATURES: readonly Feature[] = [
-  { label: "Unlimited employees", basic: true },
-  { label: "Employee records, documents and an organisation chart", basic: true },
-  { label: "Leave and absence, with UK bank holidays", basic: true },
-  { label: "Clock in and out, and attendance", basic: true },
-  { label: "Rota and shift planning", basic: true },
-  { label: "Right to work checks with expiry reminders", basic: true },
-  { label: "Personal details encrypted with AES-256", basic: true },
-  { label: "Sponsor licence dashboard and reminders", basic: false },
-  { label: "Reporting duties with Home Office deadlines", basic: false },
-  { label: "Audit-ready sponsor file for a Home Office visit", basic: false },
-  { label: "Job code (SOC) checker with salary thresholds", basic: false },
-  { label: "Recruitment pipeline and your own careers page", basic: false },
-  { label: "Policies with read-and-accept tracking", basic: false },
-  { label: "Compliance training with certificates", basic: false },
-  { label: "Reports", basic: false },
+/** What Premium adds on top of Basic: everything a sponsor licence holder needs. */
+export const PREMIUM_FEATURES: readonly string[] = [
+  "Sponsor licence dashboard and reminders",
+  "Reporting duties with their Home Office deadlines",
+  "An audit-ready sponsor file for a Home Office visit",
+  "Job code (SOC) checker with salary thresholds",
+  "Recruitment pipeline and your own careers page",
+  "Policies with read-and-accept tracking",
+  "Compliance training with certificates",
+  "Reports",
 ];

@@ -13,7 +13,7 @@ import { PRICES, money } from "@/lib/plans";
 export const metadata: Metadata = pageMetadata(
   "/pricing",
   "Pricing",
-  `${brand.name} Basic from ${money(PRICES.basicMonthly)} a month, or Premium with everything for sponsor licence holders. Unlimited employees on every plan.`,
+  `${brand.name} Basic from ${money(PRICES.basicMonthly)} a month, or Premium with everything for sponsor licence holders. No charge per employee.`,
 );
 
 const FAQ = [
@@ -29,7 +29,8 @@ const FAQ = [
   },
   {
     question: "Does the price depend on how many people I employ?",
-    answer: "No. Every plan has unlimited employees, so the price per person falls as you grow.",
+    answer:
+      "No. There is no charge per employee on either plan, so the price per person falls as you grow.",
   },
   {
     question: "How do the 1 year and 3 year plans renew?",

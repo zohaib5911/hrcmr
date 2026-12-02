@@ -25,6 +25,7 @@ export const HEADER_LINKS: readonly MarketingLink[] = [
   { label: "Pricing", href: to("/pricing") },
   { label: "Resources", href: to("/resources") },
   { label: "Security", href: to("/security") },
+  { label: "About us", href: to("/about") },
 ];
 
 export const SIGN_IN: MarketingLink = { label: "Sign in", href: "/login" };
@@ -52,7 +53,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     title: "Company",
     links: [
-      { label: "About", href: to("/about") },
+      { label: "About us", href: to("/about") },
       { label: "Contact", href: to("/contact") },
       { label: "Accessibility", href: to("/accessibility") },
     ],

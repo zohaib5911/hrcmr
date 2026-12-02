@@ -949,3 +949,67 @@
     box-shadow: 0 0 0 10px transparent;
   }
 }
+
+/* ---- OWN-5: the last motion touches ------------------------------------------------------------ */
+
+/* Each page fades and rises in as you move to it (the route groups' template.tsx). */
+@utility page-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: page-enter 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Browsers without scroll-driven animations (Firefox): reveal-observer.tsx marks the tiles below
+   the fold, and takes the mark off as each one scrolls into view. */
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(28px) scale(0.98);
+}
+
+.reveal-shown {
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A number that changes (a plan's price) settles in rather than jumping. */
+@utility swap-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: swap-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+}
+
+/* The arrow that follows a two-finger swipe back or forward (swipe-navigation.tsx). */
+.swipe-arrow {
+  position: fixed;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 9999px;
+  background: var(--color-elevated, Canvas);
+  color: var(--color-label, CanvasText);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms linear;
+}

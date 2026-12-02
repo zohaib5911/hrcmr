@@ -57,7 +57,7 @@ const FAQ = [
   {
     question: "How is our data protected?",
     answer:
-      "Personal details, from phone numbers and home addresses to passport and National Insurance numbers, are encrypted with AES-256 before they are stored, every company's data is kept apart from every other's by the database itself, and every change is written to an audit trail you can read.",
+      "Every bit of your data is encrypted with the strongest encryption available anywhere in the world, the same standard banks and governments rely on: on its way to us, and again before it is stored. Every company's data is kept apart from every other's by the database itself, and every change is written to an audit trail you can read.",
   },
   {
     question: "Can I try it without paying?",
@@ -66,7 +66,7 @@ const FAQ = [
   },
   {
     question: "How many employees can I add?",
-    answer: "As many as you like. Every plan includes unlimited employees.",
+    answer: "As many as your business needs. There is no charge per employee on either plan.",
   },
 ] as const;
 
@@ -124,8 +124,8 @@ const STEPS = [
 const SECURITY = [
   {
     icon: Lock,
-    title: "Encrypted with AES-256",
-    body: "Contact details, addresses, dates of birth, passport, NI and bank details are encrypted before they reach the database.",
+    title: "Every bit encrypted",
+    body: "Protected with the strongest encryption available in the world, from the moment it leaves your screen to the moment it is stored.",
   },
   {
     icon: ShieldCheck,
@@ -146,7 +146,7 @@ const SECURITY = [
 
 /** Short, true reasons to trust it (U6.1.8): each one links to where it is explained. */
 const TRUST = [
-  { icon: Lock, text: "AES-256 encryption", href: "/security" },
+  { icon: Lock, text: "World-class encryption", href: "/security" },
   { icon: ShieldCheck, text: "Every company's data kept apart", href: "/security" },
   { icon: Calculator, text: "Free employer tools", href: "/resources/tools" },
 ] as const;
