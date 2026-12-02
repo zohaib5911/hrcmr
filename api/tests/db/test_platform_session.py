@@ -21,7 +21,7 @@ from app.db.session import GlobalSession
 from app.main import create_app
 from app.modules.auth.sessions import SessionStore
 from tests.db.support import DatabaseUnderTest, engine_for
-from tests.support import TEST_REDIS_URL, build_settings, csrf_ready, step_up
+from tests.support import ADMIN_KEY, TEST_REDIS_URL, build_settings, csrf_ready, step_up
 
 API = "/api/v1"
 TENANT_COOKIE = "brand_session"
@@ -147,7 +147,7 @@ async def test_a_platform_session_is_refused_on_the_tenant_routes(
 ) -> None:
     async with _rig(database) as rig:
         admin = await rig["admin"]()
-        assert (await admin.post(f"{API}/auth/platform-session")).status_code == 201
+        assert (await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)).status_code == 201
         token = admin.cookies.get(PLATFORM_COOKIE)
         assert token
         # The platform token presented on the tenant cookie is not a tenant session.
@@ -159,7 +159,7 @@ async def test_a_platform_session_is_refused_on_the_tenant_routes(
 async def test_no_authenticator_means_no_platform_session(database: DatabaseUnderTest) -> None:
     async with _rig(database) as rig:
         admin = await rig["admin"](mfa_enabled=False)
-        refused = await admin.post(f"{API}/auth/platform-session")
+        refused = await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)
         assert refused.status_code == 403, refused.text
         assert refused.json()["error"]["code"] == "MFA_ENROLMENT_REQUIRED"
         assert admin.cookies.get(PLATFORM_COOKIE) is None
@@ -171,7 +171,7 @@ async def test_a_session_that_has_not_passed_mfa_gets_no_platform_session(
 ) -> None:
     async with _rig(database) as rig:
         admin = await rig["admin"](mfa_passed=False)
-        refused = await admin.post(f"{API}/auth/platform-session")
+        refused = await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)
         assert refused.status_code == 403, refused.text
         assert refused.json()["error"]["code"] == "MFA_REQUIRED"
         assert admin.cookies.get(PLATFORM_COOKIE) is None
@@ -181,13 +181,13 @@ async def test_a_platform_session_needs_a_fresh_step_up(database: DatabaseUnderT
     # O6.1.7: a stolen tenant session of a platform admin cannot open the admin site by itself.
     async with _rig(database) as rig:
         admin = await rig["admin"](stepped_up=False)
-        refused = await admin.post(f"{API}/auth/platform-session")
+        refused = await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)
         assert refused.status_code == 403, refused.text
         assert refused.json()["error"]["code"] == "STEP_UP_REQUIRED"
         assert admin.cookies.get(PLATFORM_COOKIE) is None
         assert (await admin.get(f"{API}/platform/rules")).status_code == 403
         await step_up(admin)
-        assert (await admin.post(f"{API}/auth/platform-session")).status_code == 201
+        assert (await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)).status_code == 201
 
 
 async def test_the_platform_cookie_is_its_own_and_every_request_is_audited(
@@ -195,7 +195,7 @@ async def test_the_platform_cookie_is_its_own_and_every_request_is_audited(
 ) -> None:
     async with _rig(database) as rig:
         admin = await rig["admin"]()
-        started = await admin.post(f"{API}/auth/platform-session")
+        started = await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)
         assert started.status_code == 201, started.text
         assert started.headers["set-cookie"].startswith(f"{PLATFORM_COOKIE}=")
         assert (await admin.get(f"{API}/platform/rules")).status_code == 200
@@ -211,7 +211,7 @@ async def test_ending_the_platform_session_keeps_the_tenant_session(
 ) -> None:
     async with _rig(database) as rig:
         admin = await rig["admin"]()
-        assert (await admin.post(f"{API}/auth/platform-session")).status_code == 201
+        assert (await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)).status_code == 201
         ended = await admin.delete(f"{API}/auth/platform-session")
         assert ended.status_code == 204, ended.text
         assert admin.cookies.get(PLATFORM_COOKIE) is None
@@ -227,11 +227,44 @@ async def test_the_admin_network_allowlist_refuses_a_platform_session(
     # The test client's address is 127.0.0.1, so an allowlist naming only another network refuses it.
     async with _rig(database, allowlist="203.0.113.7") as rig:
         admin = await rig["admin"]()
-        refused = await admin.post(f"{API}/auth/platform-session")
+        refused = await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)
         assert refused.status_code == 403, refused.text
         assert refused.json()["error"]["code"] == "FORBIDDEN"
         assert admin.cookies.get(PLATFORM_COOKIE) is None
     async with _rig(database, allowlist="127.0.0.0/8") as rig:
         admin = await rig["admin"]()
-        assert (await admin.post(f"{API}/auth/platform-session")).status_code == 201
+        assert (await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)).status_code == 201
         assert (await admin.get(f"{API}/platform/rules")).status_code == 200
+
+
+async def test_the_admin_site_needs_its_access_key_and_stays_shut_without_one(
+    database: DatabaseUnderTest,
+) -> None:
+    """OWN-5: no hash set, no key, or a wrong key never opens the admin site; wrong keys lock."""
+    url = f"{API}/auth/platform-session"
+    async with _rig(database, admin_access_key_hash=None) as rig:
+        admin = await rig["admin"]()
+        shut = await admin.post(url, json=ADMIN_KEY)
+        assert shut.status_code == 403
+        assert shut.json()["error"]["code"] == "ADMIN_KEY_NOT_SET"
+        assert PLATFORM_COOKIE not in admin.cookies
+
+    async with _rig(database) as rig:
+        admin = await rig["admin"]()
+        missing = await admin.post(url)
+        assert missing.json()["error"]["code"] == "ADMIN_KEY_REQUIRED"
+        for _ in range(5):
+            wrong = await admin.post(url, json={"access_key": "Wrong-Key#2026-guess!!"})
+            assert wrong.status_code == 403
+            assert wrong.json()["error"]["code"] == "ADMIN_KEY_WRONG"
+        locked = await admin.post(url, json=ADMIN_KEY)  # even the right key, while locked
+        assert locked.status_code == 429
+        assert locked.json()["error"]["code"] == "ADMIN_KEY_LOCKED"
+        assert PLATFORM_COOKIE not in admin.cookies
+        actions = [action for action, _ in await _audit(rig["owner"], admin.user)]
+        assert actions.count("platform.access_key.failed") == 5
+
+        other = await rig["admin"]()
+        started = await other.post(url, json=ADMIN_KEY)
+        assert started.status_code == 201, started.text
+        assert PLATFORM_COOKIE in other.cookies

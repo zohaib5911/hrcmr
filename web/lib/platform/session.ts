@@ -44,6 +44,10 @@ export function refusalMessage(code: string): string {
       return "This account is not a platform admin.";
     case "UNAUTHENTICATED":
       return "Sign in first, then open the admin site again.";
+    case "ADMIN_KEY_NOT_SET":
+      return "The admin site is closed until its access key is set on the server.";
+    case "ADMIN_KEY_LOCKED":
+      return "Too many wrong access keys. Wait 15 minutes, then open the admin site again.";
     case "UNREACHABLE":
       return "We could not reach the server. Try again in a moment.";
     default:

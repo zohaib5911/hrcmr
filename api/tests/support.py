@@ -9,6 +9,7 @@ import secrets
 from typing import Any
 
 from app.core.config import Settings
+from app.modules.rbac.admin_key import hash_key
 
 POSTGRES_TEST_PORT = os.environ.get("POSTGRES_TEST_PORT", "5433")
 REDIS_PORT = os.environ.get("REDIS_PORT", "6379")
@@ -19,6 +20,12 @@ TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or (
     f"@localhost:{POSTGRES_TEST_PORT}/postgres"
 )
 TEST_REDIS_URL = os.environ.get("TEST_REDIS_URL") or f"redis://localhost:{REDIS_PORT}/15"
+
+
+# The admin site's access key in tests (rbac/admin_key.py), and its hash, made once.
+TEST_ADMIN_KEY = "Test-Admin-Key#2026-only!"
+TEST_ADMIN_KEY_HASH = hash_key(TEST_ADMIN_KEY)
+ADMIN_KEY = {"access_key": TEST_ADMIN_KEY}
 
 
 def random_secret(nbytes: int = 24) -> str:
@@ -40,6 +47,7 @@ def build_settings(**overrides: Any) -> Settings:
             {"k1": base64.b64encode(secrets.token_bytes(32)).decode()}
         ),
         "blind_index_key": base64.b64encode(secrets.token_bytes(32)).decode(),
+        "admin_access_key_hash": TEST_ADMIN_KEY_HASH,
     }
     values.update(overrides)
     values = {k: v for k, v in values.items() if v is not None}

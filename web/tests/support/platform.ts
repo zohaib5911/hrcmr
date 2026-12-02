@@ -17,6 +17,9 @@ import { expect, type Page } from "@playwright/test";
 import { API, createSignedInAdmin, csrfHeaders, newAccount, type Account } from "./accounts";
 import { totp } from "./totp";
 
+/** The admin site's access key in tests: api/tests/support.py sets its hash on the e2e API. */
+export const PLATFORM_ACCESS_KEY = "Test-Admin-Key#2026-only!";
+
 /** The admin host, mapped to the local web server by playwright.config.ts. */
 export const ADMIN_HOST = "admin.example.test";
 export const ADMIN_ORIGIN = `http://${ADMIN_HOST}:3100`;
@@ -73,6 +76,7 @@ export async function signInPlatformAdmin(
 
   const started = await page.request.post(`${API}/auth/platform-session`, {
     headers: await csrfHeaders(page.request),
+    data: { access_key: PLATFORM_ACCESS_KEY },
   });
   expect(started.status(), await started.text()).toBe(201);
   const cookie = (await page.context().cookies(API)).find((item) => item.name === PLATFORM_COOKIE);
