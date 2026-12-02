@@ -105,7 +105,7 @@ async def fill_expected_holidays(engine: AsyncEngine, *, today: date | None = No
                     .on_conflict_do_nothing()
                     .returning(BankHoliday.id)
                 )
-                added += len(result.all())
+                added += sum(1 for _ in result)  # the rows the insert returned (new ones)
     if added:
         logger.info("bank_holidays_expected_added", count=added)
     return added
