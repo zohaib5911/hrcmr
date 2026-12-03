@@ -17,17 +17,22 @@ load-companies Load a Companies House monthly bulk CSV (FILE --version LABEL). M
 platform-admin Make an existing, confirmed account one of our own staff (EMAIL --level owner or
                support). How the first admin is made; later ones are made the same way. They
                set up two-step sign-in at their next admin sign-in (it is always required).
+admin-key      Ask for the admin site's access key twice (hidden; 18+ characters with lower and
+               upper case, digits and symbols) and print the hash to set as ADMIN_ACCESS_KEY_HASH.
+               Without that variable nobody can open the admin site.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
 import os
 import secrets
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from alembic.config import Config
 from sqlalchemy.engine import make_url
@@ -44,6 +49,9 @@ from app.db.rls import (
     views_bypassing_rls,
 )
 from app.db.roles import APP_ROLE, OWNER_ROLE
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 API_DIR = Path(__file__).resolve().parents[1]
 
@@ -300,6 +308,24 @@ def openapi_document() -> str:
     return json.dumps(create_app(settings).openapi(), indent=2, sort_keys=True) + "\n"
 
 
+def _admin_key(read: Callable[[str], str] = getpass.getpass) -> int:
+    """Asks for the admin site's access key twice, without showing it, and prints only its hash."""
+    from app.modules.rbac.admin_key import hash_key, key_problems
+
+    key = read("Admin access key (hidden): ")
+    problems = key_problems(key)
+    if problems:
+        raise SystemExit("The key needs " + ", ".join(problems) + ". Nothing was made.")
+    if read("Type it again: ") != key:
+        raise SystemExit("The two keys are different. Nothing was made.")
+    print(  # noqa: T201
+        "Set this as ADMIN_ACCESS_KEY_HASH on the API. It is the hash, not the key: the key\n"
+        "itself is never stored. Keep the key safe; it cannot be recovered from the hash.\n"
+    )
+    print(hash_key(key))  # noqa: T201
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__)
     parser.add_argument(
@@ -316,6 +342,7 @@ def main(argv: list[str] | None = None) -> int:
             "load-places",
             "load-companies",
             "platform-admin",
+            "admin-key",
         ],
     )
     parser.add_argument(
@@ -362,6 +389,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.email or not args.level:
             parser.error("platform-admin needs --email and --level (owner or support)")
         return asyncio.run(_platform_admin(args.email, args.level))
+    if args.command == "admin-key":
+        return _admin_key()
     if args.command == "email-samples":
         return asyncio.run(_email_samples())
     if args.command == "seed-perf":

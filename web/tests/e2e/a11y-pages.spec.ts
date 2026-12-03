@@ -357,7 +357,7 @@ test.describe("platform admin", () => {
         }
       });
 
-      test("the session refusal and pending start pages pass axe", async ({ page }) => {
+      test("the session refusal and access key pages pass axe", async ({ page }) => {
         await open(page, `${ADMIN_ORIGIN}/session-required?code=UNAUTHENTICATED`);
         await expect(
           page.getByRole("heading", { level: 1, name: "Platform session not started" }),
@@ -365,14 +365,13 @@ test.describe("platform admin", () => {
         await expectBrandLogo(page.getByTestId("platform-bar"), colorScheme);
         await audit(page, `${colorScheme} platform /session-required`);
 
-        // Hold the start's auth bootstrap so the page stays on its pending status and cannot navigate.
-        await page.route(/\/(health|auth\/platform-session)(\?|$)/, () => new Promise(() => {}));
+        // The start page asks for the admin site's access key (OWN-5) before it calls the API.
         const response = await page.goto(`${ADMIN_ORIGIN}/session?next=%2F`);
         expect(response?.status()).toBeLessThan(400);
         await expect(
           page.getByRole("heading", { level: 1, name: "Platform session" }),
         ).toBeVisible();
-        await expect(page.getByRole("status")).toHaveText("Starting a platform session…");
+        await expect(page.getByLabel("Admin access key", { exact: true })).toBeVisible();
         await expect(page).toHaveURL(/\/session\?next=%2F$/);
         await expectBrandLogo(page.getByTestId("platform-bar"), colorScheme);
         await audit(page, `${colorScheme} platform /session`);

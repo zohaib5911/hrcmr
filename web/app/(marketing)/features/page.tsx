@@ -49,12 +49,12 @@ const MODULES: readonly Module[] = [
   {
     id: "people",
     shot: "people",
-    eyebrow: "Basic and Premium",
+    eyebrow: "People",
     title: "Employee records",
     lead: "One complete record for every person, from the offer letter to the last day.",
     points: [
       "Personal details, employment, pay and documents in one place.",
-      "Personal details encrypted with AES-256, and every change logged.",
+      "Every bit of every record encrypted, and every change logged.",
       "An organisation chart that follows the reporting lines.",
     ],
     preview: {
@@ -87,7 +87,7 @@ const MODULES: readonly Module[] = [
   {
     id: "sponsor-compliance",
     shot: "compliance",
-    eyebrow: "Premium",
+    eyebrow: "Sponsor licence",
     title: "Sponsor licence compliance",
     lead: "Everything your licence needs attention for, in one list, soonest first.",
     points: [
@@ -125,7 +125,7 @@ const MODULES: readonly Module[] = [
   {
     id: "right-to-work",
     shot: "right-to-work",
-    eyebrow: "Basic and Premium",
+    eyebrow: "Right to work",
     title: "Right to work checks",
     lead: "Record every check the way the Home Office expects, and never miss a follow-up.",
     points: [
@@ -163,7 +163,7 @@ const MODULES: readonly Module[] = [
   {
     id: "leave",
     shot: "leave",
-    eyebrow: "Basic and Premium",
+    eyebrow: "Time off",
     title: "Leave and absence",
     lead: "Requests, approvals and balances that get the UK rules right.",
     points: [
@@ -201,7 +201,7 @@ const MODULES: readonly Module[] = [
   {
     id: "attendance",
     shot: "attendance",
-    eyebrow: "Basic and Premium",
+    eyebrow: "Time and attendance",
     title: "Attendance and work log",
     lead: "Clock in and out, and keep the hours that matter for sponsored staff.",
     points: [
@@ -239,7 +239,7 @@ const MODULES: readonly Module[] = [
   {
     id: "rota",
     shot: "rota",
-    eyebrow: "Basic and Premium",
+    eyebrow: "Scheduling",
     title: "Rota and shifts",
     lead: "Plan the week's shifts and publish them to the people working them.",
     points: [
@@ -277,7 +277,7 @@ const MODULES: readonly Module[] = [
   {
     id: "documents",
     shot: "documents",
-    eyebrow: "Documents in Basic, policies in Premium",
+    eyebrow: "Documents",
     title: "Documents and policies",
     lead: "Company files with review dates, and proof of who has read each policy.",
     points: [
@@ -315,7 +315,7 @@ const MODULES: readonly Module[] = [
   {
     id: "learning",
     shot: "learning",
-    eyebrow: "Premium",
+    eyebrow: "Training",
     title: "Compliance training",
     lead: "Short compliance courses, with certificates anyone can check.",
     points: [
@@ -353,7 +353,7 @@ const MODULES: readonly Module[] = [
   {
     id: "recruitment",
     shot: "recruitment",
-    eyebrow: "Premium",
+    eyebrow: "Hiring",
     title: "Recruitment",
     lead: "Post a role, collect applications and move people through stages.",
     points: [
@@ -397,7 +397,7 @@ export default function FeaturesPage() {
         eyebrow="Features"
         title="Everything your HR needs, working together"
         highlight="working together"
-        lead="Each part is useful on its own and better with the rest. Basic covers everyday HR; Premium adds every sponsor licence duty."
+        lead="Each part is useful on its own and better with the rest. Compare the plans to see which fits your business."
         actions={[
           { label: SIGN_UP.label, href: SIGN_UP.href },
           { label: "Compare plans", href: "/pricing", variant: "gray" },

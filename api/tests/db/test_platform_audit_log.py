@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.db.test_employee_documents import rig as rig
-from tests.support import step_up
+from tests.support import ADMIN_KEY, step_up
 
 API = "/api/v1"
 
@@ -31,7 +31,7 @@ async def _platform_admin(rig: dict[str, Any], level: str) -> Any:
         )
         await c.execute(text("update users set mfa_enabled=true where id=:u"), {"u": me})
     await step_up(admin)
-    started = await admin.post(f"{API}/auth/platform-session")
+    started = await admin.post(f"{API}/auth/platform-session", json=ADMIN_KEY)
     assert started.status_code == 201, started.text
     return admin
 

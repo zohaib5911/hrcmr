@@ -33,6 +33,7 @@ SECRET_FIELDS = [
     "turnstile_secret_key",
     "companies_house_api_key",
     "sentry_dsn_api",
+    "admin_access_key_hash",
 ]
 # Fields whose names look secret but are public by design (deployment-requirements.txt, [PUBLIC]).
 PUBLIC_DESPITE_NAME = {"backup_age_public_key", "session_cookie_name"}

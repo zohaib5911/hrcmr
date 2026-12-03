@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.logging import get_logger
-from app.integrations.govuk_bank_holidays import SOURCE_URL, FeedError, fetch
+from app.integrations.govuk_bank_holidays import REGIONS, SOURCE_URL, FeedError, fetch
+from app.modules.holidays import expected
 from app.modules.holidays.models import BankHoliday
 
 if TYPE_CHECKING:
@@ -66,12 +67,61 @@ async def import_bank_holidays(
     return len(rows)
 
 
+YEARS_AHEAD = 3  # expected dates reach the end of the year three years from now
+
+
+async def fill_expected_holidays(engine: AsyncEngine, *, today: date | None = None) -> int:
+    """Add the rule-based dates (``expected.py``) for the years after each region's last date.
+
+    A year the region already has any date in is left to the feed, so an official date is never
+    duplicated or overwritten; the next import replaces these as GOV.UK publishes. Returns how many
+    dates were added."""
+    start = today or datetime.now(UTC).date()
+    now = datetime.now(UTC)
+    added = 0
+    async with engine.begin() as connection:
+        for region in REGIONS:
+            last = (
+                await connection.execute(
+                    select(func.max(BankHoliday.on_date)).where(BankHoliday.region == region)
+                )
+            ).scalar_one()
+            first_year = max(start.year, last.year + 1 if last else start.year)
+            rows = [
+                {
+                    "region": h.region,
+                    "on_date": h.on_date,
+                    "title": h.title,
+                    "source": expected.SOURCE,
+                    "fetched_at": now,
+                }
+                for year in range(first_year, start.year + YEARS_AHEAD + 1)
+                for h in expected.for_year(region, year)
+            ]
+            if rows:
+                result = await connection.execute(
+                    insert(BankHoliday)
+                    .values(rows)
+                    .on_conflict_do_nothing()
+                    .returning(BankHoliday.id)
+                )
+                added += sum(1 for _ in result)  # the rows the insert returned (new ones)
+    if added:
+        logger.info("bank_holidays_expected_added", count=added)
+    return added
+
+
 async def bank_holidays_weekly(ctx: dict[str, Any]) -> int:
-    """The scheduled job. With no owner connection, or a feed that is down, it does nothing."""
+    """The scheduled job: the official GOV.UK dates, then the expected ones for later years.
+
+    With no owner connection it does nothing. A feed that is down keeps the last good calendar and
+    still fills any missing years from the rules, so a new deployment is never without holidays."""
     engine = ctx.get("owner_engine")
     if engine is None:
         return 0
     try:
-        return await import_bank_holidays(engine, ctx.get("http"))
+        count = await import_bank_holidays(engine, ctx.get("http"))
     except FeedError:
-        return 0
+        count = 0
+    await fill_expected_holidays(engine)
+    return count

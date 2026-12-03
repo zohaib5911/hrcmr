@@ -129,6 +129,11 @@ SENTRY_DSN_API                  from Sentry (api project)                       
 CLAMAV_HOST                     clamav.railway.internal                            [PUBLIC]
 CLAMAV_PORT                     3310                                               [PUBLIC]
 ADMIN_IP_ALLOWLIST              optional, comma-separated IPs/CIDRs                [PUBLIC]
+ADMIN_ACCESS_KEY_HASH           from `python -m app.cli admin-key` (see below)     [SECRET]
+                                The owner types the admin site's access key (18+ characters:
+                                lower and upper case, digits, symbols) into that command on their
+                                own machine; it prints only an Argon2id hash. Paste the hash here.
+                                Never paste the key itself anywhere. Unset = admin site closed.
 TRUSTED_PROXY_CIDRS             optional, networks whose IP headers are trusted    [PUBLIC]
 HIBP_ENABLED                    true                                               [PUBLIC]
 AI_FEATURES_ENABLED             true                                               [PUBLIC]

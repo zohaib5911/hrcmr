@@ -15,7 +15,7 @@ from sqlalchemy.exc import DBAPIError
 from app.db.session import GlobalSession
 from app.modules.compliance.dossier_models import DossierLink
 from tests.db.test_compliance_hub import rig as rig
-from tests.support import step_up
+from tests.support import ADMIN_KEY, step_up
 
 API = "/api/v1"
 
@@ -56,7 +56,7 @@ async def test_official_dossier_checklist_and_platform_edits_require_mfa(
             {"u": platform_id},
         )
     # The platform session (T17.1) is what refuses an admin with no authenticator set up.
-    enrol = await admin.post(API + "/auth/platform-session")
+    enrol = await admin.post(API + "/auth/platform-session", json=ADMIN_KEY)
     assert enrol.status_code == 403
     assert enrol.json()["error"]["code"] == "MFA_ENROLMENT_REQUIRED"
     # Without a platform session the signed-in tenant session is refused on the admin page.
@@ -66,7 +66,7 @@ async def test_official_dossier_checklist_and_platform_edits_require_mfa(
     # This fixture's signed session already passed MFA; setting the enrolled flag makes the
     # otherwise unchanged session satisfy the mandatory platform policy.
     await step_up(admin)
-    started = await admin.post(API + "/auth/platform-session")
+    started = await admin.post(API + "/auth/platform-session", json=ADMIN_KEY)
     assert started.status_code == 201, started.text
     assert (await admin.get(API + "/admin/dossier-links")).status_code == 200
     for url in (

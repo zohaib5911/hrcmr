@@ -120,7 +120,53 @@ async def test_the_import_adds_and_updates_and_a_dead_feed_changes_nothing(
     )
     assert await bank_holidays_weekly({"owner_engine": None}) == 0
     async with rig["owner"].connect() as c:
-        assert (await c.execute(text("select count(*) from bank_holidays"))).scalar_one() == total
+        official = "select count(*) from bank_holidays where source like 'https://www.gov.uk/%'"
+        assert (await c.execute(text(official))).scalar_one() == total  # the dead feed kept them
+        expected = await c.execute(
+            text("select count(*), min(on_date) from bank_holidays where title like '%(expected)'")
+        )
+        count, first = expected.one()
+    # The feed above stops in 2026: the years after it are filled from the rules.
+    assert count > 0
+    assert first.year == 2027
+
+
+async def test_expected_dates_fill_later_years_and_give_way_to_the_official_ones(
+    rig: dict[str, Any],
+) -> None:
+    from datetime import date
+
+    from app.jobs.holidays import fill_expected_holidays
+
+    today = date(2026, 6, 1)
+    await import_bank_holidays(rig["owner"], feed_client(), today=today)
+    added = await fill_expected_holidays(rig["owner"], today=today)
+    assert added == 3 * (8 + 9 + 10)  # 2027 to 2029, each region's usual year
+    assert await fill_expected_holidays(rig["owner"], today=today) == 0  # nothing twice
+
+    published = {
+        **FEED,
+        "england-and-wales": {
+            "events": [
+                {"title": "Christmas Day", "date": "2026-12-25"},
+                {"title": "New Year's Day", "date": "2027-01-01"},
+                {"title": "Good Friday", "date": "2027-03-26"},
+            ]
+        },
+    }
+    await import_bank_holidays(rig["owner"], feed_client(published), today=today)
+    async with rig["owner"].connect() as c:
+        rows = await c.execute(
+            text(
+                "select on_date, title from bank_holidays where region = 'england-and-wales'"
+                " and on_date between '2027-01-01' and '2027-03-31' order by on_date"
+            )
+        )
+        assert [(str(d), t) for d, t in rows] == [
+            ("2027-01-01", "New Year's Day"),
+            ("2027-03-26", "Good Friday"),
+            ("2027-03-29", "Easter Monday (expected)"),  # after the feed's last date: kept
+        ]  # the official titles replaced the expected ones
 
 
 async def test_the_working_pattern_has_a_sensible_start_and_saves_what_is_sent(

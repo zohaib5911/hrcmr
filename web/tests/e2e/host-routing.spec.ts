@@ -67,7 +67,7 @@ test.describe("admin host", () => {
     });
     expect(session.status()).toBe(200);
     expect(session.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-    expect(await session.text()).toContain("Starting a platform session");
+    expect(await session.text()).toContain("Admin access key");
     const refusal = await request.get("/session-required?code=UNAUTHENTICATED", {
       headers: admin,
       maxRedirects: 0,

@@ -185,6 +185,9 @@ class Settings(BaseSettings):
     clamav_port: Annotated[int, Field(ge=1, le=65535)] = 3310
     # Comma-separated IPs/CIDRs; empty means no restriction.
     admin_ip_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # The Argon2id hash of the admin site's access key (rbac/admin_key.py). Unset: nobody can open
+    # the admin site. Make it with `python -m app.cli admin-key`.
+    admin_access_key_hash: SecretStr | None = None
     hibp_enabled: bool = True
 
     @field_validator("admin_ip_allowlist", mode="before")

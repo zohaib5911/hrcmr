@@ -11283,6 +11283,11 @@ export interface components {
             /** Summary */
             summary: string | null;
         };
+        /** PlatformSessionIn */
+        PlatformSessionIn: {
+            /** Access Key */
+            access_key?: string | null;
+        };
         /** PlatformSessionOut */
         PlatformSessionOut: {
             /**
@@ -16143,7 +16148,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlatformSessionIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {

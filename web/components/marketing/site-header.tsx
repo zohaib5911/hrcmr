@@ -27,7 +27,8 @@ export function SiteHeader() {
           <BrandLogo />
         </Link>
 
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
+        {/* Six links and two buttons need a laptop's width; below it the menu holds them (OWN-5). */}
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
           {HEADER_LINKS.map((link) => (
             <Link
               key={link.href}
@@ -41,7 +42,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="ml-auto hidden items-center gap-2 md:flex">
+        <div className="ml-auto hidden items-center gap-2 lg:flex">
           <Button asChild variant="plain" size="sm">
             <Link href={SIGN_IN.href}>{SIGN_IN.label}</Link>
           </Button>
@@ -54,7 +55,7 @@ export function SiteHeader() {
 
         <Sheet>
           <SheetTrigger asChild>
-            <IconButton label="Menu" className="ml-auto md:hidden">
+            <IconButton label="Menu" className="ml-auto lg:hidden">
               <Icon icon={Menu} size={24} />
             </IconButton>
           </SheetTrigger>

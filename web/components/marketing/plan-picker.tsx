@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
-  FEATURES,
+  BASIC_FEATURES,
   MONTHLY_EQUIVALENT,
+  PREMIUM_FEATURES,
   PRICES,
   money,
   premiumPlan,
@@ -57,20 +58,20 @@ export function PlanPicker({ action }: { action: PlanAction }) {
       <ul className="grid w-full max-w-5xl items-stretch gap-6 md:grid-cols-2">
         <PlanCard
           name="Basic"
-          blurb="Everyday HR for a small team: records, leave, time and right to work."
+          blurb="Everyday HR for any team: people, leave, time, rotas and right to work."
           price={money(PRICES.basicMonthly)}
           cadence="a month"
           extra={
             // Keeps Basic's button level with Premium's while Premium shows its renewal choice.
             term === "monthly" ? null : <div aria-hidden className="h-8" />
           }
-          features={FEATURES.map((f) => ({ label: f.label, included: f.basic }))}
+          features={BASIC_FEATURES}
           button={planButton(action, "basic_monthly", "Choose Basic")}
         />
         <PlanCard
           highlighted
           name="Premium"
-          blurb="Everything in Basic, plus the tools a sponsor licence holder needs."
+          blurb="For sponsor licence holders: all of Basic, and every Home Office duty kept in order."
           price={money(
             term === "monthly"
               ? PRICES.premiumMonthly
@@ -99,12 +100,14 @@ export function PlanPicker({ action }: { action: PlanAction }) {
               />
             )
           }
-          features={FEATURES.map((f) => ({ label: f.label, included: true }))}
+          lead="Everything in Basic, plus:"
+          features={PREMIUM_FEATURES}
+          plus
           button={planButton(action, premium, "Choose Premium")}
         />
       </ul>
       <p className="text-footnote text-label-secondary max-w-xl text-center">
-        Prices are in pounds and shown before any VAT that applies. Unlimited employees on every
+        Prices are in pounds and shown before any VAT that applies. No charge per employee on either
         plan.
       </p>
     </div>
@@ -139,7 +142,9 @@ function PlanCard({
   cadence,
   compare = null,
   extra = null,
+  lead = null,
   features,
+  plus = false,
   button,
   highlighted = false,
 }: {
@@ -149,7 +154,9 @@ function PlanCard({
   cadence: string;
   compare?: { was: string; note: string } | null;
   extra?: ReactNode;
-  features: { label: string; included: boolean }[];
+  lead?: string | null;
+  features: readonly string[];
+  plus?: boolean;
   button: ReactNode;
   highlighted?: boolean;
 }) {
@@ -168,7 +175,10 @@ function PlanCard({
       <h3 className="text-title-2 text-label">{name}</h3>
       <p className="text-body text-label-secondary mt-2">{blurb}</p>
       <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-section text-label font-bold tracking-tight tabular-nums">
+        <span
+          key={price}
+          className="text-section text-label swap-in font-bold tracking-tight tabular-nums"
+        >
           {price}
         </span>
         <span className="text-body text-label-secondary">{cadence}</span>
@@ -182,26 +192,18 @@ function PlanCard({
       </p>
       {extra ? <div className="mt-4">{extra}</div> : null}
       <div className="mt-6 flex flex-col">{button}</div>
-      <ul className="mt-6 flex flex-1 flex-col gap-3" aria-label={`What ${name} includes`}>
+      {lead ? <p className="text-callout text-label mt-6 font-semibold">{lead}</p> : null}
+      <ul
+        className={cn("flex flex-1 flex-col gap-3", lead ? "mt-3" : "mt-6")}
+        aria-label={`What ${name} includes`}
+      >
         {features.map((feature) => (
-          <li
-            key={feature.label}
-            className={cn(
-              "text-callout flex gap-3",
-              feature.included ? "text-label" : "text-label-secondary",
-            )}
-          >
+          <li key={feature} className="text-callout text-label flex gap-3">
             <Icon
-              icon={feature.included ? Check : X}
-              className={cn(
-                "mt-0.5 shrink-0",
-                feature.included ? "text-success" : "text-label-tertiary",
-              )}
+              icon={plus ? Plus : Check}
+              className={cn("mt-0.5 shrink-0", plus ? "text-accent-text" : "text-success")}
             />
-            <span>
-              <span className="sr-only">{feature.included ? "Included: " : "Not included: "}</span>
-              {feature.label}
-            </span>
+            <span>{feature}</span>
           </li>
         ))}
       </ul>

@@ -21,8 +21,8 @@ export const metadata: Metadata = pageMetadata(
 const FEATURES = [
   {
     icon: Lock,
-    title: "Encrypted details",
-    body: "Personal details are encrypted with AES-256 before they are stored: phone numbers, home addresses, dates of birth, emergency contacts, bank details, passport and National Insurance numbers.",
+    title: "Every bit encrypted",
+    body: "Every bit of your data is encrypted with the strongest encryption available in the world, the standard trusted by banks and governments: on its way to us, and again before it is stored. Passport, National Insurance and bank details, addresses, phone numbers, dates of birth and emergency contacts are each locked individually as well.",
   },
   {
     icon: Users,

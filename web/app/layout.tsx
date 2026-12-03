@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 import { brand } from "@brand";
 
+import { RevealObserver } from "@/components/motion/reveal-observer";
+import { SwipeNavigation } from "@/components/motion/swipe-navigation";
 import { brandAccentCss } from "@/lib/design/brand-style";
 import { THEME_COOKIE, parseTheme, themeAttribute } from "@/lib/theme";
 
@@ -49,7 +51,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <head>
         {accentCss ? <style nonce={nonce} dangerouslySetInnerHTML={{ __html: accentCss }} /> : null}
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SwipeNavigation />
+        <RevealObserver />
+      </body>
     </html>
   );
 }
