@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.core.errors import AppError, ForbiddenError
 from app.core.rate_limit import RateLimiter
+from app.core.schemas import RequestModel
 from app.db.session import GlobalDb  # noqa: TC001
 from app.modules.audit.service import AuditContext, record
 from app.modules.auth.deps import (
@@ -42,7 +43,7 @@ router = APIRouter(tags=["platform-session"])
 PLATFORM_SESSION_LIFETIME = timedelta(hours=8)
 
 
-class PlatformSessionIn(BaseModel):
+class PlatformSessionIn(RequestModel):
     access_key: str | None = Field(default=None, max_length=KEY_MAX_LENGTH)
 
 

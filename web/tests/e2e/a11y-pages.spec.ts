@@ -371,7 +371,7 @@ test.describe("platform admin", () => {
         await expect(
           page.getByRole("heading", { level: 1, name: "Platform session" }),
         ).toBeVisible();
-        await expect(page.getByLabel("Admin access key")).toBeVisible();
+        await expect(page.getByLabel("Admin access key", { exact: true })).toBeVisible();
         await expect(page).toHaveURL(/\/session\?next=%2F$/);
         await expectBrandLogo(page.getByTestId("platform-bar"), colorScheme);
         await audit(page, `${colorScheme} platform /session`);
