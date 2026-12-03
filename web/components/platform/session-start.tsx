@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { PasswordField } from "@/components/auth/password-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
@@ -164,13 +165,10 @@ export function SessionStart({
         The admin site is locked. Enter its access key to open a platform session.
       </p>
       {problem ? <Alert tone="danger" title={problem} /> : null}
-      <TextField
+      <PasswordField
         label="Admin access key"
         name="access_key"
-        type="password"
         autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
         autoFocus
         value={accessKey}
         onChange={(event) => setAccessKey(event.target.value)}
