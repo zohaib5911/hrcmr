@@ -26,5 +26,6 @@ export function nonceOf(csp: Map<string, string[]>): string {
 /** The text of the page's single <h1>, or "" when it has none. */
 export async function headingOf(response: APIResponse): Promise<string> {
   const html = await response.text();
-  return /<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1] ?? "";
+  // The heading's text without its inner tags (a highlighted word is a <span>).
+  return (/<h1[^>]*>(.*?)<\/h1>/s.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, "");
 }

@@ -83,6 +83,22 @@ async function withoutBackdrop<T>(page: Page, run: () => Promise<T>): Promise<T>
       for (const element of document.querySelectorAll<HTMLElement>("[data-ambient-backdrop]")) {
         element.style.visibility = hide ? "hidden" : "";
       }
+      // The same for the decorative glow behind product pictures (a blurred ::before, OWN-3) and
+      // for gradient-filled headline words: axe reads them as "undecided". For the scan the glow
+      // is set aside and each word takes its solid colour, as it does with "increase contrast"
+      // (globals.css); the gradient only blends that colour with --label, both checked by the
+      // token tests.
+      for (const element of document.querySelectorAll<HTMLElement>(
+        ".glow-under, [data-glow-under]",
+      )) {
+        element.classList.toggle("glow-under", !hide);
+        if (hide) element.dataset.glowUnder = "";
+        else delete element.dataset.glowUnder;
+      }
+      for (const element of document.querySelectorAll<HTMLElement>(".text-gradient")) {
+        element.style.background = hide ? "none" : "";
+        element.style.color = hide ? "var(--accent-text)" : "";
+      }
       // Rows that arrived after settled() may still be rising in (U6.1.9 stagger-rise): axe must
       // judge the colours they settle at, so any finite animation is finished now.
       if (hide) {

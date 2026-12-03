@@ -67,6 +67,7 @@ export function ResetPasswordForm({ token }: { token: string | undefined }) {
         autoFocus
         meter
         value={password}
+        onSuggest={setPassword}
         onChange={(event) => setPassword(event.target.value)}
         error={fieldError}
       />

@@ -262,6 +262,8 @@ export function SetupWizard() {
             meter
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            onSuggest={setPassword}
+            hint="Save it in your password manager."
             error={errors.password}
           />
           <div className="flex flex-col gap-1">

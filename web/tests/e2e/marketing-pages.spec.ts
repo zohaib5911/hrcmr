@@ -12,8 +12,8 @@ const ready = (page: Page) =>
     .waitFor({ state: "attached" });
 
 const PAGES = [
-  { path: "/", heading: /Look after your people/ },
-  { path: "/features", heading: /Everything in one calm place/ },
+  { path: "/", heading: /HR and sponsor compliance/ },
+  { path: "/features", heading: /Everything your HR needs/ },
   { path: "/pricing", heading: /Simple plans/ },
   { path: "/security", heading: /Careful with what you trust/ },
   { path: "/about", heading: /Built for employers/ },

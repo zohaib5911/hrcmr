@@ -57,6 +57,7 @@ export default function SecurityPage() {
       <Hero
         eyebrow="Security"
         title="Careful with what you trust us with"
+        highlight="what you trust us with"
         lead="HR records are personal. These are the protections built into the product, described plainly."
       />
       <Section tone="raised" label="Protections">

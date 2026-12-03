@@ -6,7 +6,7 @@ const main = { host: MAIN_HOST };
 const admin = { host: ADMIN_HOST };
 
 // The public home page's heading (app/(marketing)/page.tsx).
-const HOME_HEADING = "Look after your people, and your licence.";
+const HOME_HEADING = "HR and sponsor compliance, finally in one place.";
 
 test.describe("main host", () => {
   test("serves the public site and the app", async ({ request }) => {
