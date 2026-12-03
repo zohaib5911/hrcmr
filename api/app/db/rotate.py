@@ -1,10 +1,10 @@
 """Re-encrypt every encrypted column with the active key (plan 4.1.7).
 
 Run as ``python -m app.cli rotate-keys`` after adding a key to ``FIELD_ENCRYPTION_KEYS`` and making
-it the active one. It finds the columns by their type (``EncryptedString``), so a new encrypted
-column is included without anyone remembering to list it. It connects as the owner, because it must
-reach every company's rows, and it changes only values written with a different key. It is safe to
-run twice, and to stop and run again.
+it the active one. It finds the columns by their type (``EncryptedString``, ``EncryptedDate``), so
+a new encrypted column is included without anyone remembering to list it. It connects as the owner,
+because it must reach every company's rows, and it changes only values written with a different
+key. It is safe to run twice, and to stop and run again.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from sqlalchemy import Column, Table, Text, literal, select, type_coerce, update
 import app.db.registry  # noqa: F401  (registers every model on Base.metadata)
 from app.core.crypto import KeyRing, current_keyring, needs_rotation, reencrypt
 from app.db.base import Base
-from app.db.types import EncryptedString
+from app.db.types import ENCRYPTED_TYPES
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncEngine
@@ -30,7 +30,7 @@ def encrypted_columns() -> list[tuple[Table, Column[str], str]]:
         (table, column, column.type.context)
         for table in sorted(Base.metadata.tables.values(), key=lambda t: t.name)
         for column in table.columns
-        if isinstance(column.type, EncryptedString)
+        if isinstance(column.type, ENCRYPTED_TYPES)
     ]
 
 

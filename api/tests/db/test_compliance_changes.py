@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.pool import NullPool
 
-from app.core.crypto import KeyRing, set_keyring
+from app.core.crypto import KeyRing, encrypt, set_keyring
 from app.main import create_app
 from app.modules.auth.sessions import SessionStore
 from tests.db.api_support import sign_in_as, two_companies
@@ -26,6 +26,14 @@ from tests.reporting_calendar import seed_reporting_calendar
 from tests.support import TEST_REDIS_URL, build_settings
 
 API = "/api/v1"
+
+
+def _sealed(nationality: str, phone: str) -> dict[str, str]:
+    """The two values as the app stores them: encrypted (OWN-4)."""
+    return {
+        "n": encrypt(nationality, context="employees.nationality"),
+        "p": encrypt(phone, context="employees.phone"),
+    }
 
 
 @pytest.fixture(autouse=True)
@@ -112,8 +120,8 @@ async def test_deadline_preview_and_employee_snapshot_reporting(rig: dict[str, A
     base = f"{API}/employees/{emp}/changes"
     async with rig["owner"].begin() as c:
         await c.execute(
-            text("update employees set nationality='British', phone='01234567890' where id=:i"),
-            {"i": emp},
+            text("update employees set nationality=:n, phone=:p where id=:i"),
+            {"i": emp, **_sealed("British", "01234567890")},
         )
     proof = await hr.post(
         f"{API}/employees/{emp}/sponsor-documents",
@@ -156,7 +164,8 @@ async def test_deadline_preview_and_employee_snapshot_reporting(rig: dict[str, A
     # Updating the source person/document does not rewrite the logged snapshot.
     async with rig["owner"].begin() as c:
         await c.execute(
-            text("update employees set nationality='Irish',phone='changed' where id=:i"), {"i": emp}
+            text("update employees set nationality=:n, phone=:p where id=:i"),
+            {"i": emp, **_sealed("Irish", "changed")},
         )
     updated = await hr.post(
         f"{API}/sponsor-documents/{doc}/versions", json={"doc_type": "passport"}

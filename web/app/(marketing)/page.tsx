@@ -57,7 +57,7 @@ const FAQ = [
   {
     question: "How is our data protected?",
     answer:
-      "Sensitive details such as passport and National Insurance numbers are encrypted with AES-256 before they are stored, every company's data is kept apart from every other's by the database itself, and every change is written to an audit trail you can read.",
+      "Personal details, from phone numbers and home addresses to passport and National Insurance numbers, are encrypted with AES-256 before they are stored, every company's data is kept apart from every other's by the database itself, and every change is written to an audit trail you can read.",
   },
   {
     question: "Can I try it without paying?",
@@ -125,7 +125,7 @@ const SECURITY = [
   {
     icon: Lock,
     title: "Encrypted with AES-256",
-    body: "Passport, NI, bank and other sensitive details are encrypted before they reach the database.",
+    body: "Contact details, addresses, dates of birth, passport, NI and bank details are encrypted before they reach the database.",
   },
   {
     icon: ShieldCheck,

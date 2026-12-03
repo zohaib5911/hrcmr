@@ -129,7 +129,7 @@ export const FEATURES: readonly Feature[] = [
   { label: "Clock in and out, and attendance", basic: true },
   { label: "Rota and shift planning", basic: true },
   { label: "Right to work checks with expiry reminders", basic: true },
-  { label: "Sensitive details encrypted with AES-256", basic: true },
+  { label: "Personal details encrypted with AES-256", basic: true },
   { label: "Sponsor licence dashboard and reminders", basic: false },
   { label: "Reporting duties with Home Office deadlines", basic: false },
   { label: "Audit-ready sponsor file for a Home Office visit", basic: false },

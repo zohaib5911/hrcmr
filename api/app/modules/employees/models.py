@@ -36,7 +36,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, RecordMixin, TenantMixin
-from app.db.types import EncryptedString
+from app.db.types import EncryptedDate, EncryptedString
 
 STATUSES = ("active", "on_leave", "leaver", "archived")
 RELATIONSHIPS = (
@@ -107,12 +107,14 @@ class Employee(Base, RecordMixin, TenantMixin):
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(254), nullable=False)
-    phone: Mapped[str | None] = mapped_column(String(40))
-    alt_phone: Mapped[str | None] = mapped_column(String(40))
-    date_of_birth: Mapped[date | None] = mapped_column(Date)
-    gender: Mapped[str | None] = mapped_column(String(30))
-    marital_status: Mapped[str | None] = mapped_column(String(30))
-    nationality: Mapped[str | None] = mapped_column(String(80))
+    # Personal details: encrypted at rest (OWN-4). Names and the e-mail stay plain so they can be
+    # searched; nothing here is searched or sorted by the database.
+    phone: Mapped[str | None] = mapped_column(EncryptedString("employees.phone"))
+    alt_phone: Mapped[str | None] = mapped_column(EncryptedString("employees.alt_phone"))
+    date_of_birth: Mapped[date | None] = mapped_column(EncryptedDate("employees.date_of_birth"))
+    gender: Mapped[str | None] = mapped_column(EncryptedString("employees.gender"))
+    marital_status: Mapped[str | None] = mapped_column(EncryptedString("employees.marital_status"))
+    nationality: Mapped[str | None] = mapped_column(EncryptedString("employees.nationality"))
     photo_file_id: Mapped[uuid.UUID | None] = _optional_fk("files.id")
 
     hire_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -178,11 +180,13 @@ class EmployeeAddress(Base, RecordMixin, TenantMixin):
 
     company_id: Mapped[uuid.UUID] = _company()
     employee_id: Mapped[uuid.UUID] = _employee()
-    postcode: Mapped[str | None] = mapped_column(String(12))
-    line1: Mapped[str] = mapped_column(String(120), nullable=False)
-    line2: Mapped[str | None] = mapped_column(String(120))
-    line3: Mapped[str | None] = mapped_column(String(120))
-    city_county: Mapped[str | None] = mapped_column(String(120))
+    postcode: Mapped[str | None] = mapped_column(EncryptedString("employee_addresses.postcode"))
+    line1: Mapped[str] = mapped_column(EncryptedString("employee_addresses.line1"), nullable=False)
+    line2: Mapped[str | None] = mapped_column(EncryptedString("employee_addresses.line2"))
+    line3: Mapped[str | None] = mapped_column(EncryptedString("employee_addresses.line3"))
+    city_county: Mapped[str | None] = mapped_column(
+        EncryptedString("employee_addresses.city_county")
+    )
     country: Mapped[str | None] = mapped_column(String(80))
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
 
@@ -192,12 +196,12 @@ class EmergencyContact(Base, RecordMixin, TenantMixin):
 
     company_id: Mapped[uuid.UUID] = _company()
     employee_id: Mapped[uuid.UUID] = _employee()
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    name: Mapped[str] = mapped_column(EncryptedString("emergency_contacts.name"), nullable=False)
     relationship: Mapped[str] = mapped_column(String(20), nullable=False)
-    phone: Mapped[str] = mapped_column(String(40), nullable=False)
-    email: Mapped[str | None] = mapped_column(String(254))
-    address: Mapped[str | None] = mapped_column(Text)
-    details: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str] = mapped_column(EncryptedString("emergency_contacts.phone"), nullable=False)
+    email: Mapped[str | None] = mapped_column(EncryptedString("emergency_contacts.email"))
+    address: Mapped[str | None] = mapped_column(EncryptedString("emergency_contacts.address"))
+    details: Mapped[str | None] = mapped_column(EncryptedString("emergency_contacts.details"))
 
     __table_args__ = (CheckConstraint(_in("relationship", RELATIONSHIPS), name="relationship"),)
 
@@ -209,7 +213,9 @@ class EmployeeBankDetail(Base, RecordMixin, TenantMixin):
 
     company_id: Mapped[uuid.UUID] = _company()
     employee_id: Mapped[uuid.UUID] = _employee()
-    account_holder: Mapped[str] = mapped_column(String(120), nullable=False)
+    account_holder: Mapped[str] = mapped_column(
+        EncryptedString("employee_bank_details.account_holder"), nullable=False
+    )
     bank_name: Mapped[str] = mapped_column(String(120), nullable=False)
     sort_code: Mapped[str] = mapped_column(
         EncryptedString("employee_bank_details.sort_code"), nullable=False

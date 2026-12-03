@@ -14,7 +14,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.pool import NullPool
 
-from app.core.crypto import KeyRing, set_keyring
+from app.core.crypto import KeyRing, encrypt, set_keyring
 from app.main import create_app
 from app.modules.auth.sessions import SessionStore
 from tests.db.api_support import sign_in_as, two_companies
@@ -84,7 +84,8 @@ async def test_salary_history_checks_and_permissions(rig: dict[str, Any]) -> Non
     base = f"{API}/employees/{emp}/compensation"
     async with rig["owner"].begin() as c:
         await c.execute(
-            text("update employees set date_of_birth = '1990-01-01' where id = :i"), {"i": emp}
+            text("update employees set date_of_birth = :d where id = :i"),
+            {"i": emp, "d": encrypt("1990-01-01", context="employees.date_of_birth")},
         )
     assert (await hr.get(base)).json() == {"current": None, "records": []}
     check = await hr.post(f"{base}/check", json=SALARY)

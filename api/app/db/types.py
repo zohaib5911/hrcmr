@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Text
@@ -36,3 +37,27 @@ class EncryptedString(TypeDecorator[str]):
 
     def process_result_value(self, value: str | None, dialect: Dialect) -> str | None:
         return None if value is None else decrypt(value, context=self.context)
+
+
+class EncryptedDate(TypeDecorator[date]):
+    """A date stored like ``EncryptedString`` (its ISO form, encrypted) and read back as a date.
+
+    Use it only for a date the database never compares or sorts (a date of birth): the code works
+    with it after reading.
+    """
+
+    impl = Text
+    cache_ok = True
+
+    def __init__(self, context: str) -> None:
+        super().__init__()
+        self.context = context
+
+    def process_bind_param(self, value: date | None, dialect: Dialect) -> str | None:
+        return None if value is None else encrypt(value.isoformat(), context=self.context)
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> date | None:
+        return None if value is None else date.fromisoformat(decrypt(value, context=self.context))
+
+
+ENCRYPTED_TYPES = (EncryptedString, EncryptedDate)
