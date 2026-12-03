@@ -17,7 +17,7 @@ const row = {
   id: "s1",
   company_id: "c1",
   company_name: "Acme Care",
-  plan: "premium_3y_once",
+  plan: "premium_3y",
   status: "active",
   created_at: "2026-10-01T09:00:00Z",
   current_period_end: null,

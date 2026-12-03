@@ -18,7 +18,6 @@ from app.core.errors import AppError, NotFoundError
 from app.db.session import GlobalSession  # noqa: TC001
 from app.modules.audit.models import AuditEvent
 from app.modules.audit.service import AuditContext, record
-from app.modules.billing.plans import is_one_off
 from app.modules.companies.models import Company
 from app.modules.identity.models import Membership, User
 from app.modules.platform_admin.schemas import (
@@ -247,31 +246,13 @@ async def extend_plan(
 ) -> None:
     """Give extra days of access for free (a comp, plan 8.16).
 
-    An active plan paid once: its end date is the access date, so the date moves (T17.2). Any
-    other company (renewing, free or lapsed): a complimentary end date (``comp_until``) moves,
-    separate from Stripe, so no Stripe record is changed and billing history stays true
-    (owner answer 5, 2026-11-08). Both are audited with the reason."""
+    A complimentary end date (``comp_until``) moves, separate from Stripe, so no Stripe record is
+    changed and billing history stays true (owner answer 5, 2026-11-08). Every plan renews through
+    Stripe (OWN-6), so there is no paid end date to move. Audited with the reason."""
     if company.status in ("pending_deletion", "deleted"):
         raise AppError(
             "COMPANY_CLOSED", "This company is closing; it cannot be extended.", status_code=409
         )
-    if is_one_off(company.plan) and company.subscription_status == "active":
-        old_end = company.subscription_ends_at
-        start = old_end if old_end is not None and old_end > now else now
-        new_end = start + timedelta(days=days)
-        company.subscription_ends_at = new_end
-        await record(
-            db,
-            context,
-            "platform.company_plan_extended",
-            entity_type="company",
-            entity_id=company.id,
-            before={"subscription_ends_at": old_end.isoformat() if old_end else None},
-            after={"subscription_ends_at": new_end.isoformat()},
-            reason=reason,
-            summary=f"Extended by {days} days",
-        )
-        return
     old_comp = company.comp_until
     start = old_comp if old_comp is not None and old_comp > now else now
     new_comp = start + timedelta(days=days)

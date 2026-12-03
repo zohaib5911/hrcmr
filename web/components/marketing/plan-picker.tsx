@@ -16,7 +16,6 @@ import {
   premiumPlan,
   savingPercent,
   type PlanKey,
-  type Renewal,
   type Term,
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
@@ -32,19 +31,13 @@ const TERMS = [
   { value: "3y", label: "3 years" },
 ] as const;
 
-const RENEWALS = [
-  { value: "auto", label: "Renew automatically" },
-  { value: "manual", label: "Pay once, renew myself" },
-] as const;
-
 /**
- * Basic and Premium side by side. Premium can be paid monthly, for 1 year or for 3 years; the longer
- * terms show the saving against paying monthly and let the buyer choose how it renews.
+ * Basic and Premium side by side. Premium can be paid monthly, yearly or every 3 years; the longer
+ * terms show the saving against paying monthly. Every plan renews by itself until it is cancelled.
  */
 export function PlanPicker({ action }: { action: PlanAction }) {
   const [term, setTerm] = useState<Term>("1y");
-  const [renewal, setRenewal] = useState<Renewal>("auto");
-  const premium = premiumPlan(term, renewal);
+  const premium = premiumPlan(term);
 
   return (
     <div className="flex flex-col items-center gap-8">
@@ -61,10 +54,6 @@ export function PlanPicker({ action }: { action: PlanAction }) {
           blurb="Everyday HR for any team: people, leave, time, rotas and right to work."
           price={money(PRICES.basicMonthly)}
           cadence="a month"
-          extra={
-            // Keeps Basic's button level with Premium's while Premium shows its renewal choice.
-            term === "monthly" ? null : <div aria-hidden className="h-8" />
-          }
           features={BASIC_FEATURES}
           button={planButton(action, "basic_monthly", "Choose Basic")}
         />
@@ -79,7 +68,7 @@ export function PlanPicker({ action }: { action: PlanAction }) {
                 ? PRICES.premium1y
                 : PRICES.premium3y,
           )}
-          cadence={term === "monthly" ? "a month" : term === "1y" ? "for 1 year" : "for 3 years"}
+          cadence={term === "monthly" ? "a month" : term === "1y" ? "a year" : "every 3 years"}
           compare={
             term === "monthly"
               ? null
@@ -88,18 +77,6 @@ export function PlanPicker({ action }: { action: PlanAction }) {
                   note: `if paid monthly. Save ${savingPercent(term)}%`,
                 }
           }
-          extra={
-            term === "monthly" ? null : (
-              <SegmentedControl
-                label="How the plan renews"
-                size="sm"
-                value={renewal}
-                onValueChange={setRenewal}
-                segments={RENEWALS}
-                className="flex w-full *:flex-1"
-              />
-            )
-          }
           lead="Everything in Basic, plus:"
           features={PREMIUM_FEATURES}
           plus
@@ -107,8 +84,9 @@ export function PlanPicker({ action }: { action: PlanAction }) {
         />
       </ul>
       <p className="text-footnote text-label-secondary max-w-xl text-center">
-        Prices are in pounds and shown before any VAT that applies. No charge per employee on either
-        plan.
+        Every plan renews automatically until you cancel, and you can cancel any time from your
+        billing page. Prices are in pounds and shown before any VAT that applies. No charge per
+        employee on either plan.
       </p>
     </div>
   );
@@ -141,7 +119,6 @@ function PlanCard({
   price,
   cadence,
   compare = null,
-  extra = null,
   lead = null,
   features,
   plus = false,
@@ -153,7 +130,6 @@ function PlanCard({
   price: string;
   cadence: string;
   compare?: { was: string; note: string } | null;
-  extra?: ReactNode;
   lead?: string | null;
   features: readonly string[];
   plus?: boolean;
@@ -190,7 +166,6 @@ function PlanCard({
           </>
         ) : null}
       </p>
-      {extra ? <div className="mt-4">{extra}</div> : null}
       <div className="mt-6 flex flex-col">{button}</div>
       {lead ? <p className="text-callout text-label mt-6 font-semibold">{lead}</p> : null}
       <ul

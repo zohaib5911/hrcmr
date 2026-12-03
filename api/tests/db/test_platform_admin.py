@@ -90,13 +90,13 @@ async def test_the_overview_counts_companies_plans_and_money(rig: dict[str, Any]
         await c.execute(
             text(
                 "insert into subscriptions (id, company_id, plan, status, "
-                "stripe_payment_intent_id, refunded_at) "
-                "values (:i, :c, 'premium_3y_once', 'refunded', :p, :r)"
+                "stripe_subscription_id, refunded_at) "
+                "values (:i, :c, 'premium_1y', 'canceled', :p, :r)"
             ),
             {
                 "i": uuid.uuid4(),
                 "c": rig["b"],
-                "p": f"pi_{uuid.uuid4().hex}",
+                "p": f"sub_{uuid.uuid4().hex}",
                 "r": now - timedelta(days=2),
             },
         )
@@ -195,26 +195,10 @@ async def test_extend_plan_comps_days_on_any_plan_and_moves_a_ten_year_end_date(
     assert annual.json()["events"][0]["action"] == "platform.company_comp_granted"
     assert annual.json()["events"][0]["summary"] == "Complimentary access extended by 30 days"
 
-    end = datetime.now(UTC) + timedelta(days=365 * 9)
-    async with rig["owner"].begin() as c:
-        await c.execute(
-            text(
-                "update companies set plan='premium_3y_once', subscription_status='active', "
-                "subscription_ends_at=:e where id=:c"
-            ),
-            {"e": end, "c": rig["a"]},
-        )
     too_many = await admin.post(
         f"{API}/platform/companies/{company}/extend-plan", json={**body, "days": 400}
     )
     assert too_many.status_code == 422
-
-    done = await admin.post(f"{API}/platform/companies/{company}/extend-plan", json=body)
-    assert done.status_code == 200, done.text
-    new_end = datetime.fromisoformat(done.json()["subscription_ends_at"])
-    assert new_end - end == timedelta(days=30)
-    assert done.json()["events"][0]["action"] == "platform.company_plan_extended"
-    assert done.json()["events"][0]["summary"] == "Extended by 30 days"
 
 
 async def test_marking_for_deletion_is_owner_only_and_removes_nothing(
@@ -330,7 +314,7 @@ async def test_platform_context_exposes_permissions_and_only_own_live_support(
     assert (await admin.get(path)).json()["support"] is None
 
 
-async def test_concurrent_extensions_both_count_for_ten_year_and_complimentary_access(
+async def test_concurrent_extensions_both_count_for_complimentary_access(
     rig: dict[str, Any],
 ) -> None:
     """ISS-26: two grants at once add both lots of days, and both are in the history."""
@@ -359,31 +343,3 @@ async def test_concurrent_extensions_both_count_for_ten_year_and_complimentary_a
             await c.execute(text("select comp_until from companies where id=:c"), {"c": rig["a"]})
         ).scalar_one()
     assert timedelta(days=30) <= comp - before < timedelta(days=30, minutes=5)
-
-    end = datetime.now(UTC) + timedelta(days=365 * 9)
-    async with rig["owner"].begin() as c:
-        await c.execute(
-            text(
-                "update companies set plan='premium_3y_once', subscription_status='active', "
-                "subscription_ends_at=:e where id=:c"
-            ),
-            {"e": end, "c": rig["a"]},
-        )
-    await both(5, 7)
-    async with rig["owner"].connect() as c:
-        new_end = (
-            await c.execute(
-                text("select subscription_ends_at from companies where id=:c"), {"c": rig["a"]}
-            )
-        ).scalar_one()
-        extended = (
-            await c.execute(
-                text(
-                    "select count(*) from audit_events where entity_id=:c "
-                    "and action='platform.company_plan_extended'"
-                ),
-                {"c": rig["a"]},
-            )
-        ).scalar_one()
-    assert new_end - end == timedelta(days=12)
-    assert extended == 2

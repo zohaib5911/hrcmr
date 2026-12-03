@@ -53,21 +53,15 @@ def _company(**values: Any) -> Any:
         ),
         (_company(plan="premium_1y", subscription_status="unpaid"), False),
         (_company(plan="premium_1y", subscription_status="canceled"), False),
+        # A plan paid once is no longer a plan (OWN-6): a stray row gives no access.
         (
             _company(
                 plan="premium_3y_once",
                 subscription_status="active",
                 subscription_ends_at=NOW + timedelta(days=1),
             ),
-            True,
-        ),
-        (
-            _company(
-                plan="premium_3y_once", subscription_status="active", subscription_ends_at=NOW
-            ),
             False,
         ),
-        (_company(plan="premium_3y_once", subscription_status="refunded"), False),
     ],
 )
 def test_who_is_entitled(company: Any, entitled: bool) -> None:

@@ -1,21 +1,15 @@
 /**
- * The plans we sell, as people see them (owner decision 2026-12-02). Display only: Stripe charges the
+ * The plans we sell, as people see them (owner decisions 2026-12-02 and 2026-12-03). Every plan renews
+ * by itself until the customer cancels it; nothing is paid once. Display only: Stripe charges the
  * price behind each plan's STRIPE_PRICE_* (api/app/modules/billing/plans.py). Change a price here,
  * in that file and in Stripe together.
  *
  * Every feature listed must exist in the product today. Nothing here is a promise of later work.
  */
 
-export type PlanKey =
-  | "basic_monthly"
-  | "premium_monthly"
-  | "premium_1y"
-  | "premium_1y_once"
-  | "premium_3y"
-  | "premium_3y_once";
+export type PlanKey = "basic_monthly" | "premium_monthly" | "premium_1y" | "premium_3y";
 
 export type Term = "monthly" | "1y" | "3y";
-export type Renewal = "auto" | "manual";
 
 /** Prices in pence, so sums never pick up floating-point pennies. */
 export const PRICES = {
@@ -37,10 +31,9 @@ export function savingPercent(term: "1y" | "3y"): number {
   return Math.floor((1 - price / MONTHLY_EQUIVALENT[term]) * 100);
 }
 
-export function premiumPlan(term: Term, renewal: Renewal): PlanKey {
+export function premiumPlan(term: Term): PlanKey {
   if (term === "monthly") return "premium_monthly";
-  const base = term === "1y" ? "premium_1y" : "premium_3y";
-  return renewal === "manual" ? `${base}_once` : base;
+  return term === "1y" ? "premium_1y" : "premium_3y";
 }
 
 const GBP = new Intl.NumberFormat("en-GB", {
@@ -57,7 +50,6 @@ export interface PlanInfo {
   tier: "basic" | "premium";
   price: number;
   cadence: string;
-  renews: boolean;
 }
 
 export const PLAN_INFO: Record<PlanKey, PlanInfo> = {
@@ -66,50 +58,31 @@ export const PLAN_INFO: Record<PlanKey, PlanInfo> = {
     tier: "basic",
     price: PRICES.basicMonthly,
     cadence: "a month",
-    renews: true,
   },
   premium_monthly: {
     name: "Premium",
     tier: "premium",
     price: PRICES.premiumMonthly,
     cadence: "a month",
-    renews: true,
   },
   premium_1y: {
     name: "Premium, 1 year",
     tier: "premium",
     price: PRICES.premium1y,
     cadence: "a year",
-    renews: true,
-  },
-  premium_1y_once: {
-    name: "Premium, 1 year",
-    tier: "premium",
-    price: PRICES.premium1y,
-    cadence: "for 1 year",
-    renews: false,
   },
   premium_3y: {
     name: "Premium, 3 years",
     tier: "premium",
     price: PRICES.premium3y,
     cadence: "every 3 years",
-    renews: true,
-  },
-  premium_3y_once: {
-    name: "Premium, 3 years",
-    tier: "premium",
-    price: PRICES.premium3y,
-    cadence: "for 3 years",
-    renews: false,
   },
 };
 
-/** The full name, with how it renews, for admin lists: "Premium, 1 year (paid once)". */
+/** The full name for admin lists: "Premium, 1 year". */
 export function planLabel(key: string): string {
   if (!isPlanKey(key)) return key === "free" ? "Free" : key;
-  const info = PLAN_INFO[key];
-  return info.renews || info.tier === "basic" ? info.name : `${info.name} (paid once)`;
+  return PLAN_INFO[key].name;
 }
 
 export function isPlanKey(value: string | null | undefined): value is PlanKey {

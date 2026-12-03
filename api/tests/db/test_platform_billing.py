@@ -26,7 +26,6 @@ API = "/api/v1"
 PLANS = {
     **{key: f"price_{key}" for key in PLAN_KEYS},
     "premium_1y": "price_annual",
-    "premium_3y_once": "price_ten_year",
 }
 
 
@@ -109,15 +108,15 @@ async def _seed_annual(rig: dict[str, Any], company: uuid.UUID, subscription: st
     return row
 
 
-async def _seed_ten_year(rig: dict[str, Any], company: uuid.UUID, payment: str) -> uuid.UUID:
+async def _seed_three_year(rig: dict[str, Any], company: uuid.UUID, subscription: str) -> uuid.UUID:
     row = uuid.uuid4()
     async with rig["owner"].begin() as c:
         await c.execute(
             text(
-                "insert into subscriptions (id, company_id, plan, status, stripe_payment_intent_id) "
-                "values (:i, :c, 'premium_3y_once', 'active', :p)"
+                "insert into subscriptions (id, company_id, plan, status, stripe_subscription_id) "
+                "values (:i, :c, 'premium_3y', 'active', :s)"
             ),
-            {"i": row, "c": company, "p": payment},
+            {"i": row, "c": company, "s": subscription},
         )
     return row
 
@@ -148,15 +147,15 @@ async def test_only_a_platform_admin_reads_the_subscriptions(rig: dict[str, Any]
 
 async def test_the_subscription_list_shows_every_company_and_filters(rig: dict[str, Any]) -> None:
     await _seed_annual(rig, rig["a"], "sub_annual")
-    await _seed_ten_year(rig, rig["b"], "pi_ten")
+    await _seed_three_year(rig, rig["b"], "sub_three")
     admin = await _platform_admin(rig, "support")
     everything = (await admin.get(f"{API}/platform/subscriptions")).json()
     assert everything["total"] == 2
     names = {item["company_name"] for item in everything["items"]}
     assert len(names) == 2
-    ten = (await admin.get(f"{API}/platform/subscriptions?plan=premium_3y_once")).json()
-    assert [item["plan"] for item in ten["items"]] == ["premium_3y_once"]
-    assert ten["items"][0]["stripe_payment_intent_id"] == "pi_ten"
+    three = (await admin.get(f"{API}/platform/subscriptions?plan=premium_3y")).json()
+    assert [item["plan"] for item in three["items"]] == ["premium_3y"]
+    assert three["items"][0]["stripe_subscription_id"] == "sub_three"
     refunded = (await admin.get(f"{API}/platform/subscriptions?refunded=true")).json()
     assert refunded == {"items": [], "total": 0}
 
@@ -165,7 +164,7 @@ async def test_there_is_no_refund_action_even_for_an_owner(
     rig: dict[str, Any], fake: FakeStripe
 ) -> None:
     """Owner decision 2026-11-25: payments are never refunded, so the refund action is gone."""
-    row = await _seed_ten_year(rig, rig["a"], "pi_ten")
+    row = await _seed_three_year(rig, rig["a"], "sub_three")
     owner = await _platform_admin(rig, "owner")
     body = {"subscription_id": str(row), "reason": "Duplicate charge, ticket 1234", "confirm": True}
     assert (await owner.post(f"{API}/platform/refunds", json=body)).status_code in (404, 405)

@@ -79,9 +79,7 @@ _REQUIRED_WHEN_DEPLOYED: tuple[str, ...] = (
     "stripe_price_basic_monthly",
     "stripe_price_premium_monthly",
     "stripe_price_premium_1y",
-    "stripe_price_premium_1y_once",
     "stripe_price_premium_3y",
-    "stripe_price_premium_3y_once",
     "turnstile_secret_key",
 )
 
@@ -164,14 +162,11 @@ class Settings(BaseSettings):
     # --- Payments --------------------------------------------------------------------------------
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None
-    # One Stripe price per plan (app/modules/billing/plans.py). Renewing plans need a recurring
-    # price; the "_once" plans a one-time price for the whole term.
+    # One recurring Stripe price per plan (app/modules/billing/plans.py); every plan renews.
     stripe_price_basic_monthly: str | None = None
     stripe_price_premium_monthly: str | None = None
     stripe_price_premium_1y: str | None = None
-    stripe_price_premium_1y_once: str | None = None
     stripe_price_premium_3y: str | None = None
-    stripe_price_premium_3y_once: str | None = None
 
     # --- Other third parties ---------------------------------------------------------------------
     turnstile_secret_key: SecretStr | None = None

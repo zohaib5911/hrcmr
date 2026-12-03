@@ -21,9 +21,6 @@ import { FormSheet } from "./form-sheet";
 type Billing = components["schemas"]["BillingOut"];
 type Plan = PlanKey;
 
-/** A plan paid once can be paid for again in its last 60 days (the API allows the same window). */
-const RENEW_WINDOW_DAYS = 60;
-
 type Tone = "success" | "info" | "warning" | "neutral";
 
 /** Stripe's subscription statuses, and the words a person sees for them. */
@@ -57,13 +54,6 @@ function before(instant: string | null, moment: Date): boolean {
 
 function paidPlan(billing: Billing): Plan | null {
   return isPlanKey(billing.plan) ? billing.plan : null;
-}
-
-/** Within ``days`` of ``instant``, and before it. */
-function within(instant: string | null, moment: Date, days: number): boolean {
-  if (instant === null) return false;
-  const left = new Date(instant).getTime() - moment.getTime();
-  return left > 0 && left <= days * 86_400_000;
 }
 
 function isLive(billing: Billing, plan: Plan | null, moment: Date): boolean {
@@ -134,8 +124,6 @@ export function BillingPage({
   const inGrace = pastDue && before(billing.payment_grace_ends_at, moment);
   const lapsed = pastDue && billing.payment_grace_ends_at !== null && !inGrace;
   const info = plan ? PLAN_INFO[plan] : null;
-  const renewByHand =
-    live && info !== null && !info.renews && within(billing.ends_at, moment, RENEW_WINDOW_DAYS);
   const status: { label: string; tone: Tone } | undefined = billing.subscription_status
     ? STATUS[billing.subscription_status]
     : undefined;
@@ -291,9 +279,7 @@ export function BillingPage({
                 ? "Not applicable"
                 : billing.cancel_at
                   ? `Ends ${onDay(billing.cancel_at)}. It will not renew.`
-                  : billing.renews
-                    ? `Renews ${onDay(billing.ends_at)}`
-                    : `Runs until ${onDay(billing.ends_at)}. Renew it here in its last ${RENEW_WINDOW_DAYS} days.`}
+                  : `Renews automatically on ${onDay(billing.ends_at)}, until you cancel`}
             </dd>
             <dt className="text-label-secondary">Status</dt>
             <dd>
@@ -316,28 +302,11 @@ export function BillingPage({
         </section>
       ) : null}
 
-      {renewByHand ? (
-        <Card>
-          <CardHeader
-            title="Renew your plan"
-            headingLevel={2}
-            description={`Your plan ends on ${onDay(billing.ends_at)}. Pay for the next term now and it starts the day this one ends.`}
-          />
-          <CardBody className="flex flex-wrap gap-3">
-            {(["premium_1y_once", "premium_3y_once"] as const).map((key) => (
-              <Button key={key} disabled={busy} onClick={() => void choose(key)}>
-                {`${PLAN_INFO[key].name}: ${money(PLAN_INFO[key].price)}`}
-              </Button>
-            ))}
-          </CardBody>
-        </Card>
-      ) : null}
-
       {live && plan !== null ? (
         <Card>
           <CardHeader title="Cancel your plan" headingLevel={2} />
           <CardBody className="flex flex-col gap-4">
-            {billing.renews && billing.cancel_at === null ? (
+            {billing.cancel_at === null ? (
               <>
                 <p className="text-label-secondary">
                   Cancelling stops the renewal. Your plan stays active until{" "}
@@ -353,15 +322,10 @@ export function BillingPage({
                   onConfirm={cancel}
                 />
               </>
-            ) : billing.renews ? (
+            ) : (
               <p className="text-label-secondary">
                 Cancellation requested. Your plan ends on {onDay(billing.cancel_at)} and will not
                 renew.
-              </p>
-            ) : (
-              <p className="text-label-secondary">
-                Your plan was paid once and does not renew, so there is nothing to cancel. It runs
-                until {onDay(billing.ends_at)}.
               </p>
             )}
           </CardBody>

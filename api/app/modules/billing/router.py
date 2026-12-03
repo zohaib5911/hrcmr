@@ -132,7 +132,7 @@ async def read_subscription(request: Request, access: Manager) -> BillingOut:
         payments_enabled=_stripe(request).enabled or _simulated(request),
         plan=company.plan,  # type: ignore[arg-type]
         tier=tier_of(company),
-        renews=company.plan in PLANS and PLANS[company.plan].renews,
+        renews=company.plan in PLANS,
         simulated_checkout=_simulated(request),
         subscription_status=company.subscription_status,
         started_at=company.subscription_started_at,
@@ -200,8 +200,8 @@ async def create_portal_session(request: Request, access: Manager) -> RedirectOu
 
 @router.post("/billing/cancel", response_model=CancelOut)
 async def cancel_plan(request: Request, access: Manager) -> CancelOut:
-    """Cancels a renewing plan's renewal: access continues to the end of the paid term, with no
-    refund. A 10-year plan never renews, so there is nothing to cancel."""
+    """Cancels the plan's renewal: access continues to the end of the paid term, with no refund.
+    Every plan renews by itself until it is cancelled."""
     require_step_up(access.caller.session)
     stripe = _stripe(request)
     if not stripe.enabled:

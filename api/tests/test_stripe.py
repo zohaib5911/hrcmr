@@ -64,7 +64,7 @@ def _stripe(handler: httpx.MockTransport) -> Stripe:
         {
             **{key: f"price_{key}" for key in PLAN_KEYS},
             "premium_1y": "price_a",
-            "premium_3y_once": "price_t",
+            "premium_3y": "price_t",
         },
         client=httpx.AsyncClient(transport=handler),
     )
@@ -86,7 +86,7 @@ async def test_a_failed_write_is_retried_with_the_same_idempotency_key(
     session = await stripe.create_checkout_session(
         company_id="c1",
         customer="cus_1",
-        plan="premium_3y_once",
+        plan="premium_3y",
         success_url="https://app/ok",
         cancel_url="https://app/no",
         idempotency_key="checkout-c1-1",
@@ -94,9 +94,9 @@ async def test_a_failed_write_is_retried_with_the_same_idempotency_key(
     assert session["id"] == "cs_1"
     assert [r.headers["Idempotency-Key"] for r in seen] == ["checkout-c1-1"] * 2
     form = dict(parse_qsl(seen[0].content.decode()))
-    assert form["mode"] == "payment"
+    assert form["mode"] == "subscription"  # every plan renews until cancelled (OWN-6)
     assert form["line_items[0][price]"] == "price_t"
-    assert form["payment_intent_data[metadata][company_id]"] == "c1"
+    assert form["subscription_data[metadata][company_id]"] == "c1"
     assert seen[0].headers["Authorization"] == "Bearer rk_test_x"
 
 
@@ -123,5 +123,5 @@ async def test_ids_from_events_cannot_change_the_path() -> None:
 def test_payments_are_off_without_a_key_or_a_price() -> None:
     assert not Stripe(None, None, dict.fromkeys(PLAN_KEYS, "p")).enabled
     assert not Stripe(
-        SecretStr("rk"), None, {**dict.fromkeys(PLAN_KEYS, "p"), "premium_3y_once": None}
+        SecretStr("rk"), None, {**dict.fromkeys(PLAN_KEYS, "p"), "premium_3y": None}
     ).enabled

@@ -200,8 +200,8 @@ class Stripe:
         attempt_id: str | None = None,
         price_id: str | None = None,
     ) -> dict[str, Any]:
-        """A plan that renews is a subscription; a plan paid once is a single payment. Both carry
-        the company id and the plan in metadata, so every later event names its company."""
+        """Every plan is a subscription that renews until cancelled. It carries the company id and
+        the plan in metadata, so every later event names its company."""
         tags = {"company_id": company_id, "plan": plan}
         if attempt_id is not None:
             tags["checkout_attempt_id"] = attempt_id
@@ -212,11 +212,9 @@ class Stripe:
             "success_url": success_url,
             "cancel_url": cancel_url,
             "metadata": tags,
+            "mode": "subscription",
+            "subscription_data": {"metadata": tags},
         }
-        if PLANS[plan].renews:
-            data |= {"mode": "subscription", "subscription_data": {"metadata": tags}}
-        else:
-            data |= {"mode": "payment", "payment_intent_data": {"metadata": tags}}
         return await self._post("/v1/checkout/sessions", data, idempotency_key=idempotency_key)
 
     async def retrieve_checkout_session(self, session_id: str) -> dict[str, Any]:
