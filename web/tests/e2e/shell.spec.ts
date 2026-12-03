@@ -354,7 +354,7 @@ test.describe("the toolbar", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     expect((await context.cookies()).find((c) => c.name === "theme")?.value).toBe("dark");
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
-      "rgb(0, 0, 0)",
+      "rgb(12, 11, 20)",
     );
   });
 
