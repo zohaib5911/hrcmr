@@ -13,6 +13,15 @@ async function enterKey(key = KEY) {
 }
 
 describe("SessionStart", () => {
+  it("shows the hidden key when the eye is pressed, and hides it again", async () => {
+    render(<SessionStart next="/" run={vi.fn()} navigate={vi.fn()} />);
+    const field = screen.getByLabelText("Admin access key");
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(field).toHaveAttribute("type", "text");
+    await userEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(field).toHaveAttribute("type", "password");
+  });
+
   it("asks for the access key, hides it, then goes on to the page the person asked for", async () => {
     const navigate = vi.fn();
     const run = vi.fn(async (): Promise<StartResult> => ({ ok: true }));
